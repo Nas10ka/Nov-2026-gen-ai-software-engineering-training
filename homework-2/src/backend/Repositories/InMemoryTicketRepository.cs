@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using SupportTickets.Api.Models;
 
 namespace SupportTickets.Api.Repositories;
@@ -8,7 +9,7 @@ namespace SupportTickets.Api.Repositories;
 public sealed class InMemoryTicketRepository : ITicketRepository
 {
     private readonly ConcurrentDictionary<Guid, Ticket> _tickets = new();
-    private readonly ConcurrentDictionary<string, Guid> _fingerprints = new();
+    private readonly Dictionary<string, HashSet<Guid>> _fingerprints = new();
     private readonly Lock _writeLock = new();
 
     public int Count => _tickets.Count;
@@ -20,7 +21,7 @@ public sealed class InMemoryTicketRepository : ITicketRepository
         lock (_writeLock)
         {
             _tickets[copy.Id] = copy;
-            _fingerprints.TryAdd(fp, copy.Id);
+            AddFingerprint(fp, copy.Id);
         }
         return copy.Clone();
     }
@@ -32,13 +33,14 @@ public sealed class InMemoryTicketRepository : ITicketRepository
 
         lock (_writeLock)
         {
-            if (!allowDuplicates && _fingerprints.TryGetValue(fp, out existingTicketId))
+            if (!allowDuplicates && _fingerprints.TryGetValue(fp, out var owners))
             {
+                existingTicketId = owners.First();
                 return false;
             }
 
             _tickets[copy.Id] = copy;
-            _fingerprints.TryAdd(fp, copy.Id);
+            AddFingerprint(fp, copy.Id);
             existingTicketId = copy.Id;
             return true;
         }
@@ -112,11 +114,8 @@ public sealed class InMemoryTicketRepository : ITicketRepository
 
             if (!string.Equals(oldFp, newFp, StringComparison.Ordinal))
             {
-                if (_fingerprints.TryGetValue(oldFp, out var ownerId) && ownerId == ticket.Id)
-                {
-                    _fingerprints.TryRemove(oldFp, out _);
-                }
-                _fingerprints.TryAdd(newFp, ticket.Id);
+                RemoveFingerprint(oldFp, ticket.Id);
+                AddFingerprint(newFp, ticket.Id);
             }
 
             var copy = ticket.Clone();
@@ -135,23 +134,47 @@ public sealed class InMemoryTicketRepository : ITicketRepository
             }
 
             var fp = ComputeFingerprint(removed.CustomerEmail, removed.Subject, removed.Description);
-            if (_fingerprints.TryGetValue(fp, out var ownerId) && ownerId == id)
-            {
-                _fingerprints.TryRemove(fp, out _);
-            }
+            RemoveFingerprint(fp, id);
 
             return true;
         }
     }
 
+    // Synchronous transforms serialize read/validate/write against deletes and other updates.
+    // Never pass asynchronous work or external I/O into this boundary.
+    public Ticket? Update(Guid id, Func<Ticket, Ticket?> transform)
+    {
+        lock (_writeLock)
+        {
+            if (!_tickets.TryGetValue(id, out var existing)) return null;
+            var updated = transform(existing.Clone());
+            return updated is null ? null : Update(updated);
+        }
+    }
+
+    private void AddFingerprint(string fingerprint, Guid id)
+    {
+        if (!_fingerprints.TryGetValue(fingerprint, out var owners))
+            _fingerprints[fingerprint] = owners = new HashSet<Guid>();
+        owners.Add(id);
+    }
+
+    private void RemoveFingerprint(string fingerprint, Guid id)
+    {
+        if (_fingerprints.TryGetValue(fingerprint, out var owners))
+        {
+            owners.Remove(id);
+            if (owners.Count == 0) _fingerprints.Remove(fingerprint);
+        }
+    }
+
     public static string ComputeFingerprint(string customerEmail, string subject, string description)
     {
-        var normalized = string.Concat(
+        var normalized = JsonSerializer.Serialize(new[] {
             customerEmail.Trim().ToLowerInvariant(),
-            "|",
             subject.Trim().ToLowerInvariant(),
-            "|",
-            description.Trim().ToLowerInvariant());
+            description.Trim().ToLowerInvariant()
+        });
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
         return Convert.ToHexStringLower(hash);

@@ -34,7 +34,7 @@ public sealed class ExceptionHandlingMiddleware
         catch (BadHttpRequestException ex)
         {
             _logger.LogWarning(ex, "Bad HTTP request on {Method} {Path}", context.Request.Method, context.Request.Path);
-            await WriteErrorAsync(context, HttpStatusCode.BadRequest, ex.Message);
+            await WriteErrorAsync(context, (HttpStatusCode)ex.StatusCode, ex.Message);
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {

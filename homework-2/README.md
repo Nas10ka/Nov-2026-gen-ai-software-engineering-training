@@ -12,7 +12,7 @@ Full-stack customer support ticket management system built for Homework 2: **.NE
 - **Deterministic Auto-Classification**: Automatically categorizes tickets across 6 categories (`account_access`, `technical_issue`, `billing_question`, `feature_request`, `bug_report`, `other`) and 4 priority levels (`urgent`, `high`, `medium`, `low`) with weighted subject/description keyword scoring, confidence score (`0.0–1.0`), human-readable reasoning, matched keywords, manual override tracking, and structured `ILogger` audit logs.
 - **Duplicate-Free Upload & Connectivity Resilience**: Client-computed SHA-256 `Idempotency-Key` + server-side `IImportIdempotencyStore` and row-level SHA-256 content fingerprinting ensure interrupted uploads can be safely retried without creating duplicate tickets; UI preserves form inputs and selected files when offline or when the backend is unreachable.
 - **Responsive Agent Dashboard**: Built with React 19, TypeScript, Tailwind CSS v4, and React Context (`TicketContext` + `ToastContext`) — live KPI summary bar, multi-criteria filtering, detail drawer with confidence meter, validated create/edit modal, and bulk import modal.
-- **Comprehensive Test & Coverage Suite**: 100 backend xUnit tests (`91.64%` line coverage), 22 frontend Vitest + Testing Library + MSW tests (`96.07%` line coverage), and 6 Playwright live full-stack browser E2E tests.
+- **Comprehensive Test & Coverage Suite**: 131 backend xUnit tests (`96.34%` line coverage), 33 frontend Vitest + Testing Library + MSW tests (`96.31%` line coverage), and 6 Playwright live full-stack browser E2E tests.
 
 ---
 
@@ -36,6 +36,7 @@ flowchart LR
 ## Prerequisites
 
 - **.NET SDK 11.0** (`/usr/local/share/dotnet/dotnet`, verified with `11.0.100`)
+- **Python 3** (standard library coverage gate; no Python packages required)
 - **Node.js 20+** (verified with `v24.20.0`) and **npm** (verified with `12.2.3`)
 
 ---
@@ -77,7 +78,7 @@ cd homework-2
 dotnet test SupportTickets.sln --disable-build-servers --collect:"XPlat Code Coverage" --results-directory ./TestResults --verbosity normal
 ```
 
-Result: **100 / 100 passed**, **91.64% line coverage** (`81.61%` branch coverage).
+Result: **131 / 131 passed**, **96.34% line coverage** (`86.88%` branch coverage).
 
 ### Frontend Type-Check, Unit/Flow Tests (Vitest + MSW), and Build
 
@@ -88,7 +89,7 @@ npm run test:coverage
 npm run build
 ```
 
-Result: **22 / 22 passed**, **96.07% line/statement coverage** (`91.20%` functions, `86.79%` branches).
+Result: **33 / 33 passed**, **96.31% line/statement coverage** (`86.73%` functions, `87.20%` branches).
 
 ### Full-Stack Browser E2E Tests (Playwright)
 
@@ -136,21 +137,43 @@ homework-2/
 │           ├── context/                   # TicketContext (useReducer), ToastContext
 │           ├── types/ticket.ts
 │           ├── utils/validation.ts
-│           └── __tests__/                 # 8 Vitest + Testing Library + MSW suites
+│           └── __tests__/                 # 10 Vitest + Testing Library + MSW suites
 └── tests/
-    ├── SupportTickets.Tests.csproj        # 8 xUnit test suites (100 tests)
+    ├── SupportTickets.Tests.csproj        # xUnit test suites (131 tests)
     ├── e2e/support-desk.spec.ts           # 6 Playwright browser E2E scenarios
     └── fixtures/                          # 50 CSV, 20 JSON, 30 XML + 6 negative test files
 ```
 
 ---
 
-## Multi-Level Documentation & AI Models Used
+## Multi-Level Documentation & Recorded Model Labels
 
-| Document | Target Audience | AI Model Used |
+| Document | Target Audience | Previously recorded label |
 |---|---|---|
 | [README.md](README.md) | Developers | Gemini 4 Neon (High) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technical Leads | Pro subagent (`Model: pro`) |
 | [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | API Consumers | Flash subagent (`Model: flash`) |
 | [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md) | QA Engineers | Gemini 4 Neon (High) |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Support Agents | Flash subagent (`Model: flash`) |
+
+The model labels above were present in repository documentation before this audit.
+They are recorded claims, not independently verified provenance. This revision makes no new model attribution.
+
+## Audited import and concurrency behavior
+
+See [API_REFERENCE.md](docs/API_REFERENCE.md#import-limits-conflicts-and-persistence) for content-bound key conflicts, structured null-row errors, and configuration.
+Imports default to 5 MiB / 5,000 records. Completed recovery entries default to 24 hours / 1,000 entries; pending ownership never expires.
+Deduplication hashes an unambiguous normalized tuple and retains all surviving owners across deletes and edits.
+Repository transforms serialize patches and classification; React suppresses stale list responses and retains active filters through mutations.
+Storage remains in memory. Buffering does not provide a database transaction or crash-safe cross-store completion.
+Pagination and total-storage scalability follow-ups are documented in [ARCHITECTURE.md](docs/ARCHITECTURE.md#audited-concurrency-and-bounded-storage).
+
+Run the complete acceptance gate from repository root:
+
+```bash
+./run-all.sh verify
+```
+
+Both aggregate line-coverage values must strictly exceed 85%; a missing report or failing threshold exits nonzero.
+Individual files do not have a line threshold. Branch and function coverage are reported separately.
+Playwright starts API on **5055** and Vite on **5178**; ordinary local development remains **5050 / 5173**.

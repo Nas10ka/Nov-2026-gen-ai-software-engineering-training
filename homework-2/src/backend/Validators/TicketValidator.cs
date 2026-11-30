@@ -26,11 +26,17 @@ public static partial class TicketValidator
     private static partial Regex EmailRegex();
 
     public static TicketValidationResult ValidateCreate(
-        CreateTicketRequest request,
+        CreateTicketRequest? request,
         out Ticket? ticket)
     {
         var result = new TicketValidationResult();
         ticket = null;
+
+        if (request is null)
+        {
+            result.AddError("record", "Ticket record must be an object, not null.");
+            return result;
+        }
 
         var customerId = NormalizeRequiredString(request.CustomerId, "customer_id", "Customer ID is required.", result);
         var customerEmail = ValidateEmail(request.CustomerEmail, result);

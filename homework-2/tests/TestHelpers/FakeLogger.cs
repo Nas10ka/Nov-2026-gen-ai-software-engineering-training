@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace SupportTickets.Tests.TestHelpers;
 
-public sealed record LogEntry(LogLevel Level, string Category, string Message);
+public sealed record LogEntry(LogLevel Level, string Category, string Message, IReadOnlyDictionary<string, object?> Properties);
 
 public sealed class FakeLoggerProvider : ILoggerProvider
 {
@@ -36,7 +36,8 @@ public sealed class FakeLogger : ILogger
         Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
-        _entries.Enqueue(new LogEntry(logLevel, _category, formatter(state, exception)));
+        _entries.Enqueue(new LogEntry(logLevel, _category, formatter(state, exception),
+            (state as IEnumerable<KeyValuePair<string, object?>> ?? []).ToDictionary(p => p.Key, p => p.Value)));
     }
 }
 
@@ -55,6 +56,7 @@ public sealed class FakeLogger<T> : ILogger<T>
         Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
-        Entries.Enqueue(new LogEntry(logLevel, typeof(T).FullName ?? typeof(T).Name, formatter(state, exception)));
+        Entries.Enqueue(new LogEntry(logLevel, typeof(T).FullName ?? typeof(T).Name, formatter(state, exception),
+            (state as IEnumerable<KeyValuePair<string, object?>> ?? []).ToDictionary(p => p.Key, p => p.Value)));
     }
 }

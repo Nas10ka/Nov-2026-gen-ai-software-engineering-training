@@ -54,7 +54,7 @@ cd homework-2/src/frontend
 npm run test:e2e
 ```
 
-`playwright.config.ts` automatically boots the `.NET 11` API on `http://127.0.0.1:5050` and the Vite dev server on `http://127.0.0.1:5173`.
+`playwright.config.ts` automatically boots the `.NET 11` API on `http://127.0.0.1:5055` and the Vite dev server on `http://127.0.0.1:5178`.
 
 ---
 
@@ -64,9 +64,11 @@ npm run test:e2e
 
 | Layer | Runner | Tests Passed | Line Coverage | Branch / Func Coverage |
 |---|---|---|---|---|
-| Backend (`.NET 11`) | xUnit + Coverlet | **100 / 100** | **91.64%** (`1338 / 1460`) | **81.61%** branches |
-| Frontend (`React + TS`) | Vitest + V8 + MSW | **22 / 22** | **96.07%** (stmts & lines) | **86.79%** branches / **91.20%** functions |
+| Backend (`.NET 11`) | xUnit + Coverlet | **131 / 131** | **96.34%** (`1474 / 1530`) | **86.88%** branches |
+| Frontend (`React + TS`) | Vitest + V8 + MSW | **33 / 33** | **96.3084%** (`2061 / 2140` lines; V8 console: `96.30%`) | **87.20%** branches / **86.73%** functions |
 | Full-Stack E2E | Playwright Chromium | **6 / 6** | Live UI + API verified | Desktop (`1440x900`) & Mobile (`390x844`) |
+
+Percentages are rounded from exact report counts; the Vitest console truncates line/function values to `96.30%` / `86.72%`.
 
 Coverage report screenshot: [docs/screenshots/test_coverage.png](screenshots/test_coverage.png)
 
@@ -114,15 +116,15 @@ Coverage report screenshot: [docs/screenshots/test_coverage.png](screenshots/tes
 
 ## Performance Benchmarks
 
-Measured via `dotnet test --filter PerformanceTests` on `.NET 11.0.100`:
+Measured during final `./run-all.sh verify` on `.NET 11.0.100` with coverage enabled. Raw output is in `TestResults/backend.trx`. These are in-process regression timings, not production SLAs:
 
-| Benchmark | Target SLA | Measured Result | Status |
+| Benchmark | Regression budget | Measured Result | Status |
 |---|---|---|---|
-| Single `POST /tickets` average latency (50 calls) | `< 50.00 ms` | **0.26 ms** (`13.13 ms` total) | Pass |
-| Bulk CSV import (`50` tickets + auto-classify) | `< 500.00 ms` | **9.85 ms** | Pass |
-| Combined multi-format import (`100` CSV+JSON+XML + auto-classify) | `< 1000.00 ms` | **72.13 ms** | Pass |
-| Filtered `GET /tickets` over `500` seeded tickets | `< 100.00 ms` | **11.32 ms** | Pass |
-| `100` consecutive `AutoClassificationService.Classify` calls | `< 200.00 ms` | **1.13 ms** | Pass |
+| Single `POST /tickets` average latency (50 calls) | `< 50.00 ms` | **1.06 ms** (`53.20 ms` total) | Pass |
+| Bulk CSV import (`50` tickets + auto-classify) | `< 500.00 ms` | **6.31 ms** | Pass |
+| Combined multi-format import (`100` CSV+JSON+XML + auto-classify) | `< 1000.00 ms` | **38.86 ms** | Pass |
+| Filtered `GET /tickets` over `500` seeded tickets | `< 100.00 ms` | **2.00 ms** | Pass |
+| `100` consecutive `AutoClassificationService.Classify` calls | `< 200.00 ms` | **2.05 ms** | Pass |
 
 ---
 
@@ -135,3 +137,28 @@ Measured via `dotnet test --filter PerformanceTests` on `.NET 11.0.100`:
 5. **Duplicate Protection**: Re-upload `sample_tickets.csv` and verify `50` duplicates skipped (`0` duplicates added).
 6. **Server-Down Resilience**: Stop the backend server, attempt a filter or ticket creation, confirm the `Backend server unreachable` banner appears while form inputs stay intact, restart the backend, and click `Retry Connection`.
 7. **Responsive Layout**: Resize browser to mobile width (`390px`), verify card layout replaces the table with zero horizontal overflow.
+
+## Audit regression checks and coverage enforcement
+
+Run `./run-all.sh verify` from repository root. It self-tests the exact aggregate line gate, then enforces backend Cobertura and frontend LCOV counts above 85%.
+Exactly 85% fails. Vitest also enforces an aggregate line threshold above 85%, alongside its existing branch/function/statement thresholds.
+No individual file must exceed 85%. `tests/coverage.runsettings` restricts backend collection to the API assembly.
+
+Focused suites:
+
+- `AuditRegressionTests.cs`: tuple collisions, surviving owners, deep clones, null/wrapped JSON persistence, payload/options conflicts, expiry/capacity, limits, concurrent deduplication.
+- `ConcurrencyHttpTests.cs`: parser gate holds the owner pending; concurrent identical-key HTTP requests conflict, then replay exact IDs with the correct header. `allow_duplicates=true` proves the key guard prevents a second insertion.
+- `ServiceConcurrencyTests.cs`: controlled barriers expose lost independent patches; a write gate lets deletion win classification deterministically.
+- `MiddlewareRegressionTests.cs`: sanitized unexpected errors, cancellation, status propagation, invalid filters and invalid update atomicity.
+- `AuditState.test.tsx`: MSW responses released in a deliberate order, stale errors, stale pre-mutation snapshots, and exact ticket identities/values across create/edit/status/classification.
+- `BulkImportModal.test.tsx`: identical filename/size with changed bytes, exact retry keys after a dropped response, and hash/storage failures resetting upload state.
+- Existing classification/parser/benchmark tests now assert decisive subject weighting, false-substring fallback, priority precedence, structured logger properties, multiline CSV, normalized headers, exact import counts, and exact filtered identities.
+- Live Playwright checks cover category/priority/status/search row values, actual browser offline/online transitions, and successful submission of preserved form data after failure.
+
+Existing lifecycle, boundary, BOM, malformed-file, XXE/DTD, and interrupted-transfer tests remain enabled.
+Benchmarks use TestServer or direct in-process calls. They measure local regression budgets, not production load, sustained throughput, or network latency.
+
+Final verification: **131 backend / 33 frontend / 6 Playwright passed**, **0 skipped**; frontend typecheck and production build passed.
+The original source was rechecked in an isolated temporary copy: its 100 backend tests passed, while three added checks failed for delimiter collision, surviving-owner deletion, and `[null]` returning 500.
+The unchanged frontend baseline passed 23 tests at 95.96% lines before edits.
+Regenerate coverage artwork with `node scripts/render-coverage.mjs` after verification; it reads actual Cobertura and LCOV counters.

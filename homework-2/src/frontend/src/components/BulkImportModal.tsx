@@ -59,32 +59,30 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
     setUploading(true);
     setErrorMsg(null);
 
-    const storageId = `${SESSION_KEY_PREFIX}${file.name}_${file.size}_${autoClassify}`;
-    const key =
-      reuseKey ??
-      sessionStorage.getItem(storageId) ??
-      (await computeUploadIdempotencyKey(file, autoClassify));
-
-    sessionStorage.setItem(storageId, key);
-
+    let storageId: string | undefined;
+    let key: string | undefined;
     try {
+      const identity = await computeUploadIdempotencyKey(file, autoClassify);
+      storageId = `${SESSION_KEY_PREFIX}${identity}`;
+      key = reuseKey ?? sessionStorage.getItem(storageId) ?? identity;
+      sessionStorage.setItem(storageId, key);
       const summary = await importTickets(file, autoClassify, key);
       sessionStorage.removeItem(storageId);
       setInterruptedKey(null);
       setResult(summary);
     } catch (err) {
       if (err instanceof ApiError && (err.kind === 'NETWORK_UNREACHABLE' || err.kind === 'TIMEOUT')) {
-        setInterruptedKey(key);
+        setInterruptedKey(key ?? null);
         setErrorMsg(
           'Connection interrupted during upload. Your file and idempotency key are preserved — retry safely without creating duplicates.',
         );
       } else if (err instanceof ApiError && err.kind === 'CONFLICT') {
-        setInterruptedKey(key);
+        setInterruptedKey(key ?? null);
         setErrorMsg(
           'Upload is still finishing on the server. Wait a moment and click Retry Upload to retrieve the summary safely.',
         );
       } else {
-        sessionStorage.removeItem(storageId);
+        try { if (storageId) sessionStorage.removeItem(storageId); } catch { /* Surface the original failure below. */ }
         setInterruptedKey(null);
         setErrorMsg(err instanceof Error ? err.message : 'Bulk import failed.');
       }
@@ -127,6 +125,7 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
             <span className="mt-1 text-xs text-[#626F86]">Click to browse from disk</span>
             <input
               type="file"
+              disabled={uploading}
               accept=".csv,.json,.xml"
               onChange={handleFileChange}
               data-testid="bulk-import-file-input"
@@ -138,7 +137,8 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
             <input
               type="checkbox"
               checked={autoClassify}
-              onChange={(e) => setAutoClassify(e.target.checked)}
+              onChange={(e) => { setAutoClassify(e.target.checked); setInterruptedKey(null); setResult(null); }}
+              disabled={uploading}
               className="h-4 w-4 rounded border-[#DFE1E6] text-[#0C66E4]"
             />
             <span>Auto-classify imported tickets (category, priority &amp; confidence)</span>

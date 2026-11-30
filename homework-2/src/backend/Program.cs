@@ -47,6 +47,8 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.Configure<ImportIdempotencyOptions>(builder.Configuration.GetSection("ImportIdempotency"));
+builder.Services.Configure<ImportLimitsOptions>(builder.Configuration.GetSection("ImportLimits"));
 builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
 builder.Services.AddSingleton<IImportIdempotencyStore, InMemoryImportIdempotencyStore>();
 builder.Services.AddSingleton<IAutoClassificationService, AutoClassificationService>();

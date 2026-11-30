@@ -78,6 +78,8 @@ public class PerformanceTests
         sw.Stop();
 
         resp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var summary = (await resp.Content.ReadFromJsonAsync<BulkImportResult>(CustomWebApplicationFactory.ApiJsonOptions))!;
+        summary.TotalRecords.ShouldBe(50); summary.Successful.ShouldBe(50); summary.Failed.ShouldBe(0); summary.SkippedDuplicates.ShouldBe(0);
         _output.WriteLine($"[BENCHMARK] Bulk CSV import (50 tickets + auto-classify): {sw.Elapsed.TotalMilliseconds:F2} ms");
         sw.Elapsed.TotalMilliseconds.ShouldBeLessThan(500.0);
     }
@@ -102,6 +104,10 @@ public class PerformanceTests
             form.Add(content, "file", name);
             var resp = await client.PostAsync("/tickets/import?auto_classify=true", form);
             resp.StatusCode.ShouldBe(HttpStatusCode.OK);
+            var summary = (await resp.Content.ReadFromJsonAsync<BulkImportResult>(CustomWebApplicationFactory.ApiJsonOptions))!;
+            var expected = name.EndsWith("csv") ? 50 : name.EndsWith("json") ? 20 : 30;
+            summary.TotalRecords.ShouldBe(expected); summary.Successful.ShouldBe(expected);
+            summary.Failed.ShouldBe(0); summary.SkippedDuplicates.ShouldBe(0);
         }
         sw.Stop();
 
@@ -141,7 +147,9 @@ public class PerformanceTests
             CustomWebApplicationFactory.ApiJsonOptions);
         sw.Stop();
 
-        filtered!.Count.ShouldBeGreaterThan(0);
+        filtered!.Count.ShouldBe(50);
+        filtered.Select(t => t.CustomerId).Order().ShouldBe(Enumerable.Range(0, 50).Select(i => $"B-{i * 10}").Order());
+        filtered.ShouldAllBe(t => t.Category == TicketCategory.BillingQuestion && t.Priority == TicketPriority.High && t.Status == TicketStatus.New && t.Subject.Contains("invoice"));
         _output.WriteLine($"[BENCHMARK] Filtered GET /tickets over 500 records: {sw.Elapsed.TotalMilliseconds:F2} ms");
         sw.Elapsed.TotalMilliseconds.ShouldBeLessThan(100.0);
     }

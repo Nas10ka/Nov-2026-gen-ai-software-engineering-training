@@ -10,6 +10,7 @@ public enum IdempotencyState
 
 public sealed class ImportIdempotencyEntry
 {
+    public string PayloadIdentity { get; set; } = "";
     public IdempotencyState State { get; set; }
     public BulkImportResult? Result { get; set; }
     public DateTime UpdatedAt { get; set; }
@@ -17,7 +18,7 @@ public sealed class ImportIdempotencyEntry
 
 public interface IImportIdempotencyStore
 {
-    bool TryBegin(string key, out ImportIdempotencyEntry? existing);
+    bool TryBegin(string key, out ImportIdempotencyEntry? existing, string payloadIdentity = "");
     void MarkCompleted(string key, BulkImportResult result);
     void Abandon(string key);
 }

@@ -68,8 +68,8 @@ flowchart LR
 | **Ticket Service** | [`TicketService.cs`](../src/backend/Services/TicketService.cs) | Implements `ITicketService`. Coordinates validation, optional create-time auto-classification, `ResolvedAt` lifecycle transitions (populates UTC timestamp on transition to `Resolved`; clears to `null` when reopened to `New`, `InProgress`, or `WaitingCustomer`), and manual override detection (`ClassificationOverridden = true` plus `LogManualOverride` audit log whenever `PUT` alters `Category` or `Priority`). |
 | **Auto-Classification Engine** | [`AutoClassificationService.cs`](../src/backend/Services/AutoClassificationService.cs), [`IAutoClassificationService.cs`](../src/backend/Services/IAutoClassificationService.cs) | Implements deterministic weighted keyword scoring using pre-compiled boundary regexes (`KeywordRegexCache`). Evaluates five domain categories (`AccountAccess`, `BugReport`, `TechnicalIssue`, `BillingQuestion`, `FeatureRequest`, fallback `Other`), scores `subject` hits at `+2.0` and `description` hits at `+1.0`, computes bounded confidence (`0.55`–`0.98`, or `0.30` fallback), applies priority precedence (`Urgent` > `High` > `Low`, default `Medium`), generates human-readable `Reasoning`, and emits structured `ILogger` audit records. |
 | **Bulk Ingestion & Parsers** | [`BulkImportService.cs`](../src/backend/Services/Importers/BulkImportService.cs), [`ITicketParser.cs`](../src/backend/Services/Importers/ITicketParser.cs), [`CsvTicketParser.cs`](../src/backend/Services/Importers/CsvTicketParser.cs), [`JsonTicketParser.cs`](../src/backend/Services/Importers/JsonTicketParser.cs), [`XmlTicketParser.cs`](../src/backend/Services/Importers/XmlTicketParser.cs) | `BulkImportService` resolves formats by precedence (`explicitFormat` -> filename extension -> `Content-Type`), coordinates `IImportIdempotencyStore`, buffers the full upload stream into memory prior to parsing/persistence, performs row-by-row validation with partial-success reporting (`ImportRowError` with 1-based `RecordIndex`), optionally runs `AutoClassificationService`, and persists via `ITicketRepository.TryAddUnique`. Parsers handle `CsvHelper` (v33.0.1, BOM + required headers + exact column count checks), `System.Text.Json` (array or `{ "tickets": [...] }` wrapper), and `XmlReader`/`XDocument` (`<tickets>/<ticket>` with DTDs prohibited). |
-| **Idempotency Store** | [`InMemoryImportIdempotencyStore.cs`](../src/backend/Services/InMemoryImportIdempotencyStore.cs), [`IImportIdempotencyStore.cs`](../src/backend/Services/IImportIdempotencyStore.cs) | Tracks upload lifecycle states (`IdempotencyState.InProgress`, `IdempotencyState.Completed`) in a `ConcurrentDictionary<string, ImportIdempotencyEntry>` synchronized by a `.NET` `Lock` (`_gate`). Exposes atomic `TryBegin`, `MarkCompleted`, and `Abandon` operations. |
-| **Ticket Repository** | [`InMemoryTicketRepository.cs`](../src/backend/Repositories/InMemoryTicketRepository.cs), [`ITicketRepository.cs`](../src/backend/Repositories/ITicketRepository.cs) | Stores tickets in `ConcurrentDictionary<Guid, Ticket>` alongside a secondary `ConcurrentDictionary<string, Guid>` (`_fingerprints`) indexed by SHA-256 of normalized `customer_email\|subject\|description`. All mutations (`Add`, `TryAddUnique`, `Update`, `Delete`) synchronize via `Lock _writeLock`; reads (`GetById`, `GetAll`) and writes defensively clone entities (`Ticket.Clone()`). |
+| **Idempotency Store** | [`InMemoryImportIdempotencyStore.cs`](../src/backend/Services/InMemoryImportIdempotencyStore.cs), [`IImportIdempotencyStore.cs`](../src/backend/Services/IImportIdempotencyStore.cs) | Tracks upload lifecycle states (`IdempotencyState.InProgress`, `IdempotencyState.Completed`) in a `Dictionary<string, ImportIdempotencyEntry>` synchronized by a `.NET` `Lock` (`_gate`). Exposes atomic `TryBegin`, `MarkCompleted`, and `Abandon` operations. |
+| **Ticket Repository** | [`InMemoryTicketRepository.cs`](../src/backend/Repositories/InMemoryTicketRepository.cs), [`ITicketRepository.cs`](../src/backend/Repositories/ITicketRepository.cs) | Stores tickets in `ConcurrentDictionary<Guid, Ticket>` alongside a secondary `Dictionary<string, HashSet<Guid>>` (`_fingerprints`) indexed by SHA-256 of a JSON-encoded tuple of trimmed, lowercased email, subject, and description. All mutations (`Add`, `TryAddUnique`, `Update`, `Delete`) synchronize via `Lock _writeLock`; reads (`GetById`, `GetAll`) and writes defensively clone entities (`Ticket.Clone()`). |
 
 ---
 
@@ -91,80 +91,42 @@ flowchart LR
 
 ### 3.1 Duplicate-Free Idempotent Bulk Upload & Mid-Upload Network Drop Recovery
 
-Bulk ingestion guarantees zero duplicate tickets across both **transport-level interruptions** (via `Idempotency-Key` + `IImportIdempotencyStore` + full stream buffering) and **payload-level re-uploads** (via SHA-256 row content fingerprinting in `InMemoryTicketRepository`).
+Bulk ingestion prevents duplicate retries within the current process and retained key lifetime. Recovery identity binds bytes and import options; row fingerprints track every surviving owner. `allow_duplicates=true` bypasses row deduplication but still honors an identical retained idempotency key.
 
 ```mermaid
 sequenceDiagram
-    autonumber
     actor User
-    participant Modal as BulkImportModal (React)
-    participant API as ticketsApi.importFile
-    participant Ctrl as TicketsController
+    participant Modal as BulkImportModal
     participant Bulk as BulkImportService
-    participant Idem as InMemoryImportIdempotencyStore
-    participant Parser as ITicketParser (CSV/JSON/XML)
-    participant Repo as InMemoryTicketRepository
-
-    User->>Modal: Select file + click Upload & Import
-    Modal->>Modal: computeUploadIdempotencyKey() -> SHA-256(bytes + name + size + autoClassify)
-    Modal->>Modal: Save key in sessionStorage (supportdesk_upload_idem_...)
-    Modal->>API: importTickets(file, autoClassify, key)
-    API->>Ctrl: POST /tickets/import?auto_classify=... (Header Idempotency-Key)
-    Ctrl->>Bulk: ImportAsync(sourceStream, ..., idempotencyKey)
-    Bulk->>Idem: TryBegin(key, out existing)
-    Idem-->>Bulk: true (State = InProgress)
-
-    rect rgb(255, 245, 235)
-        Note over API,Bulk: Phase A: Mid-Upload Network Drop Before Stream Completes
-        API--xBulk: Network drops mid-transfer (CopyToAsync aborted)
-        Bulk->>Bulk: MemoryStream buffer discarded (0 rows parsed or persisted)
-        Bulk->>Idem: Abandon(key) removes InProgress entry
-        Ctrl--xAPI: Connection lost / 499 Client Closed Request
-        API-->>Modal: ApiError (NETWORK_UNREACHABLE or TIMEOUT)
-        Modal->>Modal: Keep interruptedKey & sessionStorage entry, show Retry Upload
-    end
-
-    User->>Modal: Click Retry Upload (reuses exact same key)
-    Modal->>API: Retry with identical Idempotency-Key
-    API->>Ctrl: POST /tickets/import (Header Idempotency-Key)
-    Ctrl->>Bulk: ImportAsync(...)
-    Bulk->>Idem: TryBegin(key, out existing)
-    Idem-->>Bulk: true (State = InProgress)
-
-    Bulk->>Bulk: Buffer full stream into MemoryStream (reject if empty)
-    Bulk->>Parser: Parse(buffer) -> CreateTicketRequest[]
-    loop For each parsed record
-        Bulk->>Bulk: TicketValidator.ValidateCreate + optional Classify
-        Bulk->>Repo: TryAddUnique(ticket, allowDuplicates, out existingId)
-        Repo->>Repo: Compute SHA-256(email|subject|description) under _writeLock
-        alt Unique row (or allowDuplicates == true)
-            Repo-->>Bulk: true (persisted in _tickets & _fingerprints)
-        else Duplicate content fingerprint
-            Repo-->>Bulk: false (SkippedDuplicates++)
+    participant Idem as IImportIdempotencyStore
+    participant Parser as ITicketParser
+    participant Repo as ITicketRepository
+    User->>Modal: Select file and options
+    Modal->>Modal: Hash bytes and options inside try/finally
+    Modal->>Modal: Content-bound sessionStorage lookup
+    Modal->>Bulk: Upload with Idempotency-Key
+    Bulk->>Bulk: Read complete upload with byte limit
+    Note over Bulk,Repo: Interrupted transfer: zero ticket writes, no key ownership acquired
+    Bulk->>Bulk: Hash bytes, resolved format, classify and duplicate options
+    Bulk->>Idem: TryBegin(key, identity)
+    alt Different identity
+        Idem-->>Bulk: Existing identity
+        Bulk-->>Modal: 409 key mismatch
+    else Identical pending request
+        Bulk-->>Modal: 409 in progress
+    else Identical completed request
+        Bulk-->>Modal: 200 cached summary + replay header
+    else New owner
+        Bulk->>Parser: Parse complete buffer
+        Bulk->>Bulk: Enforce record limit
+        loop Each record
+            Bulk->>Bulk: Validate object or null row
+            Bulk->>Repo: TryAddUnique for valid row
+            Repo->>Repo: Lock one insertion and owner-set update
         end
-    end
-    Bulk->>Idem: MarkCompleted(key, summary)
-
-    alt Normal response delivery
-        Bulk-->>Ctrl: BulkImportExecutionResult (IdempotentReplay = false)
-        Ctrl-->>API: 200 OK (BulkImportResult)
-        API-->>Modal: Clear sessionStorage & render Import Summary
-    else Response dropped after commit (or retry while InProgress)
-        User->>Modal: Click Retry Upload with same Idempotency-Key
-        Modal->>Ctrl: POST /tickets/import (Header Idempotency-Key)
-        Ctrl->>Bulk: ImportAsync(...)
-        Bulk->>Idem: TryBegin(key, out existing)
-        alt Server still finishing (State == InProgress)
-            Idem-->>Bulk: false (existing.State = InProgress)
-            Bulk-->>Ctrl: IsConflict = true
-            Ctrl-->>API: 409 Conflict
-            API-->>Modal: ApiError (CONFLICT) -> Keep key for retry
-        else Server already committed (State == Completed)
-            Idem-->>Bulk: false (existing.State = Completed)
-            Bulk-->>Ctrl: existing.Result.CloneAsReplay() (0 writes)
-            Ctrl-->>API: 200 OK + Header X-Idempotent-Replay: true
-            API-->>Modal: Clear sessionStorage & show Recovered Safely (0 Duplicates)
-        end
+        Bulk->>Idem: MarkCompleted with defensive summary copy
+        Bulk-->>Modal: 200 summary
+        Note over Bulk,Idem: Parse failures abandon pending key; no database transaction spans stores
     end
 ```
 
@@ -194,15 +156,15 @@ sequenceDiagram
         Ctx->>API: POST /tickets/{id}/auto-classify
         API->>Ctrl: AutoClassify(id)
         Ctrl->>Svc: AutoClassify(ticketId)
-        Svc->>Repo: GetById(ticketId)
-        Repo-->>Svc: Ticket clone
+        Svc->>Repo: Update(ticketId, synchronous classification transform)
+        Repo-->>Svc: Current ticket clone inside write lock
         Svc->>Cls: Classify(ticket)
         Cls->>Cls: Score CategoryRules via KeywordRegexCache (subject +2.0, desc +1.0)
         Cls->>Cls: Compute confidence (0.55-0.98 or 0.30 fallback) & PriorityRules
         Cls->>Log: LogInformation("Auto-classification decision for Ticket {TicketId}: ...")
         Cls-->>Svc: ClassificationResponse
         Svc->>Svc: Apply category, priority, confidence, reasoning & set ClassificationOverridden = false
-        Svc->>Repo: Update(existing) under _writeLock
+        Svc->>Repo: Commit classified clone before releasing write lock
         Repo-->>Svc: Updated Ticket clone
         Svc-->>Ctrl: ClassificationResponse
         Ctrl-->>API: 200 OK (ClassificationResponse)
@@ -210,7 +172,7 @@ sequenceDiagram
         Ctx->>API: GET /tickets/{id}
         API->>Ctrl: GetById(id)
         Ctrl-->>API: 200 OK (full Ticket)
-        Ctx->>Ctx: Dispatch UPSERT_TICKET + success toast
+        Ctx->>Ctx: Filter UPSERT_TICKET, refresh current query, then success toast
         Ctx-->>UI: Render confidence bar, reasoning & keywords
     end
 
@@ -221,8 +183,8 @@ sequenceDiagram
         Ctx->>API: PUT /tickets/{id}
         API->>Ctrl: Update(id, request)
         Ctrl->>Svc: Update(ticketId, request)
-        Svc->>Repo: GetById(ticketId)
-        Repo-->>Svc: Existing Ticket clone
+        Svc->>Repo: Update(ticketId, synchronous patch transform)
+        Repo-->>Svc: Current ticket clone inside write lock
         Svc->>Svc: TicketValidator.ValidateUpdate(request, existing, out updated)
         Svc->>Svc: Update UpdatedAt & ResolvedAt lifecycle
         alt request.Category changed OR request.Priority changed
@@ -230,12 +192,12 @@ sequenceDiagram
             Svc->>Cls: LogManualOverride(id, prevCat, newCat, prevPrio, newPrio)
             Cls->>Log: LogInformation("Manual classification override for Ticket {TicketId}: ...")
         end
-        Svc->>Repo: Update(updated) under _writeLock (re-index _fingerprints if needed)
+        Svc->>Repo: Commit patch and fingerprint owners before releasing write lock
         Repo-->>Svc: Saved Ticket clone
         Svc-->>Ctrl: Updated Ticket
         Ctrl-->>API: 200 OK (Ticket with classification_overridden = true)
         API-->>Ctx: Ticket
-        Ctx->>Ctx: Dispatch UPSERT_TICKET + success toast
+        Ctx->>Ctx: Filter UPSERT_TICKET, refresh current query, then success toast
         Ctx-->>UI: Display Manual Override badge
     end
 ```
@@ -255,10 +217,10 @@ sequenceDiagram
 
 ### 4.2 Persistence: Thread-Safe `InMemoryTicketRepository` (`ConcurrentDictionary` + `Lock`) vs. SQLite / EF Core
 
-- **Decision**: Built `InMemoryTicketRepository` using `ConcurrentDictionary<Guid, Ticket>` (`_tickets`), `ConcurrentDictionary<string, Guid>` (`_fingerprints`), and a `.NET` `System.Threading.Lock` (`_writeLock`), abstracted behind `ITicketRepository`.
+- **Decision**: Built `InMemoryTicketRepository` using `ConcurrentDictionary<Guid, Ticket>` (`_tickets`), `Dictionary<string, HashSet<Guid>>` (`_fingerprints`), and a `.NET` `System.Threading.Lock` (`_writeLock`), abstracted behind `ITicketRepository`.
 - **Rationale**:
   - **Zero operational friction**: Runs immediately without local database files, EF Core migrations, or connection pool warm-up.
-  - **Sub-millisecond performance**: Direct in-memory lookups and cloning yield `0.26 ms` average `POST /tickets` latency and `11.32 ms` filtered `GET /tickets` across 500 records (see `tests/PerformanceTests.cs`).
+  - **Sub-millisecond performance**: Direct in-memory lookups and cloning yield `1.06 ms` average `POST /tickets` latency and `2.00 ms` filtered `GET /tickets` across 500 records (see `tests/PerformanceTests.cs`).
   - **Atomic multi-index invariants**: `_writeLock` ensures `_tickets` and `_fingerprints` stay strictly synchronized during `Add`, `TryAddUnique`, `Update` (including fingerprint re-keying), and `Delete`, while `Ticket.Clone()` enforces snapshot isolation so callers cannot mutate repository-held objects.
 - **Trade-offs & Evolution Path**: State is ephemeral across process restarts, memory grows linearly with ticket volume, filtering relies on LINQ scans rather than B-tree/full-text indexes, and horizontal scaling across multiple backend instances is not supported. Migrating to SQLite, PostgreSQL, or EF Core requires replacing only `ITicketRepository` and `IImportIdempotencyStore`, backing `_fingerprints` with a `UNIQUE` constraint and `ImportIdempotencyEntry` with a TTL-indexed table.
 
@@ -267,7 +229,7 @@ sequenceDiagram
 - **Decision**: Implemented `AutoClassificationService` as an in-process deterministic weighted keyword engine using compiled regular expressions (`KeywordRegexCache`).
 - **Rationale**:
   - **Predictability & auditability**: Identical inputs always yield identical categories, priorities, confidence scores, and keyword evidence—critical for repeatable regression tests, compliance auditing (`ILogger`), and explainable UI badges (`ClassificationConfidence`, `ClassificationReasoning`, `ClassificationKeywords`).
-  - **Latency & availability**: Executes locally with zero network hops, zero API token cost, and zero external rate-limit or outage risk (`1.13 ms` for 100 consecutive classifications).
+  - **Latency & availability**: Executes locally with zero network hops, zero API token cost, and zero external rate-limit or outage risk (see fresh in-process measurements in `TESTING_GUIDE.md`).
 - **Trade-offs & Evolution Path**: Rule-based matching cannot infer intent from novel phrasing, sarcasm, or languages outside the configured keyword tables (`CategoryRules`, `PriorityRules`), and confidence values (`0.55`–`0.98`, fallback `0.30`) are heuristic rather than calibrated probabilities. Because `TicketService` and `BulkImportService` depend only on `IAutoClassificationService`, a hybrid strategy (fast deterministic pass first, delegating low-confidence `"other"` tickets to an asynchronous LLM classifier) can be introduced without controller or UI changes.
 
 ### 4.4 Two-Layer Upload Deduplication (`Idempotency-Key` + SHA-256 Content Fingerprint)
@@ -276,7 +238,7 @@ sequenceDiagram
 - **Rationale**: Each layer protects against a distinct failure mode:
   1. **Layer 1 — Transport Idempotency (`Idempotency-Key`)**: Computes `SHA-256(fileBytes + :name:size:autoClassify)` on the client and tracks `InProgress`/`Completed` state on the server. Prevents duplicate processing when a user retries an interrupted upload, returns the cached `BulkImportResult` (`X-Idempotent-Replay: true`) without re-parsing, returns `409 Conflict` if the original request is still running, and releases the key via `Abandon()` if the upload stream drops mid-flight.
   2. **Layer 2 — Content Fingerprint (`customer_email|subject|description`)**: Computes a normalized lowercase SHA-256 digest per ticket row inside `TryAddUnique`. Prevents duplicate tickets even across *separate* uploads without matching `Idempotency-Key` headers (for example, overlapping rows across CSV, JSON, and XML batches or re-selecting the same file later), unless explicitly bypassed with `allow_duplicates=true`.
-- **Trade-offs**: `InMemoryImportIdempotencyStore` retains completed entries indefinitely for the process lifetime (a production store should apply a sliding TTL eviction window), and content fingerprinting assumes identical `(customer_email, subject, description)` triples represent duplicates unless `allow_duplicates=true` is specified.
+- **Trade-offs**: `InMemoryImportIdempotencyStore` retains completed entries for a configurable fixed retention period (24 hours by default), caps entries at 1,000 by default, and never expires pending ownership, and content fingerprinting assumes identical `(customer_email, subject, description)` triples represent duplicates unless `allow_duplicates=true` is specified.
 
 ---
 
@@ -296,13 +258,35 @@ sequenceDiagram
 ### 5.2 Performance Characteristics & Lock Granularity
 
 - **Lock Granularity**:
-  - **Repository (`InMemoryTicketRepository`)**: Uses `Lock _writeLock` exclusively on mutations (`Add`, `TryAddUnique`, `Update`, `Delete`) to maintain atomic consistency between `_tickets` and `_fingerprints`. Concurrent reads (`GetById`, `GetAll`) traverse `ConcurrentDictionary` lock-free and clone returned `Ticket` instances, avoiding read-side lock contention while preventing shared-state corruption. During bulk imports, `BulkImportService` invokes `TryAddUnique` per valid row so lock hold durations remain microseconds rather than blocking concurrent requests for an entire batch.
-  - **Idempotency Store (`InMemoryImportIdempotencyStore`)**: `Lock _gate` wraps only O(1) dictionary lookups/state writes (`TryBegin`, `MarkCompleted`, `Abandon`), never remaining held across `Stream.CopyToAsync`, parsing, or repository operations.
+  - **Repository (`InMemoryTicketRepository`)**: Uses `Lock _writeLock` exclusively on mutations (`Add`, `TryAddUnique`, `Update`, `Delete`) to maintain atomic consistency between `_tickets` and `_fingerprints`. Concurrent reads (`GetById`, `GetAll`) traverse `ConcurrentDictionary` lock-free and clone returned `Ticket` instances, avoiding read-side lock contention while preventing shared-state corruption. During bulk imports, `BulkImportService` invokes `TryAddUnique` per valid row so lock scopes cover one row rather than blocking concurrent requests for an entire batch.
+  - **Idempotency Store (`InMemoryImportIdempotencyStore`)**: `Lock _gate` wraps dictionary lookups, state copies, and a bounded O(capacity) completed-expiry scan (`TryBegin`, `MarkCompleted`, `Abandon`), never remaining held across `Stream.CopyToAsync`, parsing, or repository operations.
 - **Sub-Millisecond Classification**: `AutoClassificationService` builds `KeywordRegexCache` once at type initialization with `RegexOptions.IgnoreCase | RegexOptions.Compiled`, eliminating runtime regex compilation and matching all category and priority rules in microseconds per ticket.
 - **Client Timeout & Resilience Budgets**: `ticketsApi.ts` enforces tiered request timeouts (`5000 ms` for `/health`, `15000 ms` default CRUD/listing, `60000 ms` for `/tickets/import`) to fail fast on network stalls and preserve unsaved modal inputs.
 - **Measured Benchmarks** (`.NET 11.0.100`, [`PerformanceTests.cs`](../tests/PerformanceTests.cs) & [`TESTING_GUIDE.md`](TESTING_GUIDE.md)):
-  - Single `POST /tickets` average latency (50 calls): **0.26 ms** (target `< 50.00 ms`)
-  - Bulk CSV import (`50` tickets + auto-classify): **9.85 ms** (target `< 500.00 ms`)
-  - Combined multi-format import (`100` CSV + JSON + XML + auto-classify): **72.13 ms** (target `< 1000.00 ms`)
-  - Filtered `GET /tickets` over `500` seeded records: **11.32 ms** (target `< 100.00 ms`)
-  - `100` consecutive `AutoClassificationService.Classify` calls: **1.13 ms** (target `< 200.00 ms`)
+  - Single `POST /tickets` average latency (50 calls): **1.06 ms** (target `< 50.00 ms`)
+  - Bulk CSV import (`50` tickets + auto-classify): **6.31 ms** (target `< 500.00 ms`)
+  - Combined multi-format import (`100` CSV + JSON + XML + auto-classify): **38.86 ms** (target `< 1000.00 ms`)
+  - Filtered `GET /tickets` over `500` seeded records: **2.00 ms** (target `< 100.00 ms`)
+  - `100` consecutive `AutoClassificationService.Classify` calls: **2.05 ms** (target `< 200.00 ms`)
+
+## Audited concurrency and bounded storage
+
+`ITicketRepository.Update(id, transform)` serializes the synchronous read, validation, patch, lifecycle changes, and commit under the repository write lock.
+Independent field patches use the latest committed ticket; overlapping fields follow lock acquisition order (last writer wins).
+Classification uses the same boundary and returns not found when deletion wins. No lock spans an `await`.
+Transforms must remain local and synchronous; the built-in classifier performs regex matching and structured logging there.
+Reads return deep copies. List enumeration is a concurrent snapshot of values, not a multi-request transaction.
+The idempotency store copies supplied summaries and returned entries, including nested error lists and IDs.
+
+The byte limit is 5 MiB and the record limit is 5,000 by default; see API reference for configuration.
+These limits bound individual imports, not total ticket storage or total concurrent upload memory.
+The parser extension point remains `ITicketParser.Format` plus DI registration.
+Remaining allowlists are `BulkImportService.ResolveFormat` MIME/extension inference, its supported-format error text, the UI extension validator, and the file input's `accept` attribute.
+Explicit `format` selection is resolved against registered parsers.
+
+Pagination is deferred to preserve the existing array response and client list/statistics behavior.
+Concrete follow-up: add optional `limit`/cursor parameters with stable `(created_at,id)` ordering and an opt-in page envelope; update list, board, counts, and filters together.
+Current listing scans O(n), sorts matching rows O(m log m), clones O(m), and grows memory with all tickets and owner sets.
+Add indexed storage and durable, coordinated import recovery before multi-instance deployment.
+Buffering protects incomplete transfers only. It provides neither rollback for unexpected row-processing failures nor crash-safe cross-store completion.
+Frontend request generations suppress obsolete successes and failures. Mutations filter their response immediately and refresh the current server query.

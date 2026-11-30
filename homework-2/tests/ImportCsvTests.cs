@@ -130,4 +130,18 @@ public class ImportCsvTests
         ticket.Priority.ShouldBe(TicketPriority.Urgent);
         ticket.ClassificationConfidence.ShouldNotBeNull();
     }
+    [Fact]
+    public async Task QuotedMultilineFieldsAndNormalizedHeaders_PreserveExactValues()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateClient();
+        const string csv = " CUSTOMER_ID , CUSTOMER_EMAIL , CUSTOMER_NAME , SUBJECT , DESCRIPTION \r\nC,a@example.com,User,\"Invoice, question\",\"First line\r\nSecond line long enough.\"\r\n";
+        var response = await client.PostAsync("/tickets/import?format=csv", new StringContent(csv, System.Text.Encoding.UTF8, "text/csv"));
+        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
+        var summary = (await response.Content.ReadFromJsonAsync<BulkImportResult>(CustomWebApplicationFactory.ApiJsonOptions))!;
+        summary.Successful.ShouldBe(1); summary.Failed.ShouldBe(0);
+        var ticket = (await client.GetFromJsonAsync<SupportTickets.Api.Models.Ticket>($"/tickets/{summary.ImportedTicketIds.Single()}", CustomWebApplicationFactory.ApiJsonOptions))!;
+        ticket.CustomerId.ShouldBe("C"); ticket.Subject.ShouldBe("Invoice, question");
+        ticket.Description.ShouldBe("First line\r\nSecond line long enough.");
+    }
 }

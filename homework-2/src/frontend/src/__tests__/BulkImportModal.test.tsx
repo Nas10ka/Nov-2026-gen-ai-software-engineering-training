@@ -6,6 +6,7 @@ import { BulkImportModal } from '../components/BulkImportModal';
 import { TicketProvider } from '../context/TicketContext';
 import { ToastProvider } from '../context/ToastContext';
 import { server } from './mswHandlers';
+import * as validation from '../utils/validation';
 
 describe('BulkImportModal', () => {
   it('rejects unsupported file extensions and recovers safely with identical Idempotency-Key after mid-upload network drop', async () => {
@@ -123,4 +124,46 @@ describe('BulkImportModal', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Upload is still finishing on the server'),
     );
   });
+  it('uses different recovery keys for same name and size with different bytes', async () => {
+    const user = userEvent.setup();
+    render(<ToastProvider><TicketProvider><BulkImportModal isOpen onClose={vi.fn()} /></TicketProvider></ToastProvider>);
+    const keys: string[] = [];
+    server.use(http.post('/tickets/import', ({ request }) => {
+      keys.push(request.headers.get('Idempotency-Key')!);
+      return HttpResponse.error();
+    }));
+    for (const bytes of ['[1]', '[2]']) {
+      fireEvent.change(screen.getByTestId('bulk-import-file-input'), { target: { files: [new File([bytes], 'same.json')] } });
+      await user.click(screen.getByRole('button', { name: 'Upload & Import' }));
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Connection interrupted'));
+    }
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
+  it.each(['hash', 'read', 'storage', 'setStorage', 'removeStorage'])('resets uploading after %s failure and allows retry', async failure => {
+    const user = userEvent.setup();
+    render(<ToastProvider><TicketProvider><BulkImportModal isOpen onClose={vi.fn()} /></TicketProvider></ToastProvider>);
+    const file = new File(['[]'], 'same.json');
+    if (failure === 'read') Object.defineProperty(file, 'arrayBuffer', { value: vi.fn()
+      .mockRejectedValueOnce(new Error('Read failed')).mockResolvedValue(new TextEncoder().encode('[]').buffer) });
+    fireEvent.change(screen.getByTestId('bulk-import-file-input'), { target: { files: [file] } });
+    const originalStorage = globalThis.sessionStorage;
+    if (failure.includes('Storage') || failure === 'storage') vi.stubGlobal('sessionStorage', {
+      getItem: failure === 'storage' ? vi.fn().mockImplementationOnce(() => { throw new Error('Storage failed'); }).mockReturnValue(null) : vi.fn().mockReturnValue(null),
+      setItem: failure === 'setStorage' ? vi.fn().mockImplementationOnce(() => { throw new Error('Storage failed'); }) : vi.fn(),
+      removeItem: failure === 'removeStorage' ? vi.fn().mockImplementationOnce(() => { throw new Error('Storage failed'); }) : vi.fn(), clear: vi.fn(),
+    });
+    const spy = failure === 'hash'
+      ? vi.spyOn(validation, 'computeUploadIdempotencyKey').mockRejectedValueOnce(new Error('Hash failed'))
+      : null;
+    try {
+      await user.click(screen.getByRole('button', { name: 'Upload & Import' }));
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(failure === 'hash' ? 'Hash failed' : failure === 'read' ? 'Read failed' : 'Storage failed'));
+      expect(screen.getByRole('button', { name: 'Upload & Import' })).toBeEnabled();
+      await user.click(screen.getByRole('button', { name: 'Upload & Import' }));
+      await waitFor(() => expect(screen.getByTestId('import-summary')).toBeInTheDocument());
+    } finally { spy?.mockRestore(); vi.stubGlobal('sessionStorage', originalStorage); }
+  });
+
 });

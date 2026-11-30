@@ -71,12 +71,19 @@ public class CategorizationTests
     }
 
     [Fact]
+    public void PriorityPrecedence_HighOverridesLowWithoutUrgentWords()
+    {
+        var (service, _) = CreateService();
+        service.Classify(MakeTicket("Minor cosmetic typo", "This is important and blocking the deadline.")).Priority.ShouldBe(TicketPriority.High);
+    }
+
+    [Fact]
     public void SubjectKeywordsCarryHigherWeightThanDescriptionKeywords()
     {
         var (service, _) = CreateService();
         var ticket = MakeTicket(
-            "Refund for duplicate invoice",
-            "I noticed an error on screen when checking the receipt.");
+            "Invoice",
+            "An error appears on the screen.");
 
         var res = service.Classify(ticket);
         res.Category.ShouldBe(TicketCategory.BillingQuestion);
@@ -88,10 +95,12 @@ public class CategorizationTests
         var (service, _) = CreateService();
         // "associate" contains "sso", "catalog" contains "log", "terror" contains "error"
         var ticket = MakeTicket(
-            "Associate catalog onboarding request",
+            "Associate catalog onboarding",
             "No terror here, just scheduling an onboarding introduction for our new team.");
 
         var res = service.Classify(ticket);
+        res.Category.ShouldBe(TicketCategory.Other);
+        res.KeywordsFound.ShouldBeEmpty();
         res.KeywordsFound.ShouldNotContain("sso");
         res.KeywordsFound.ShouldNotContain("error");
     }
@@ -141,6 +150,16 @@ public class CategorizationTests
         var logs = logger.Entries.ToArray();
         logs.Count(e => e.Level == LogLevel.Information && e.Message.Contains("Auto-classification decision")).ShouldBe(1);
         logs.Count(e => e.Level == LogLevel.Information && e.Message.Contains("Manual classification override")).ShouldBe(1);
+        var decision = logs.Single(e => e.Message.Contains("Auto-classification decision")).Properties;
+        decision["TicketId"].ShouldBe(created.Id);
+        decision["Category"].ShouldBe("account_access");
+        decision["Priority"].ShouldBe("medium");
+        decision["Confidence"].ShouldBe(created.ClassificationConfidence);
+        decision["Keywords"].ShouldBe(string.Join(", ", created.ClassificationKeywords));
+        var manual = logs.Single(e => e.Message.Contains("Manual classification override")).Properties;
+        manual["TicketId"].ShouldBe(created.Id);
+        manual["PrevCategory"].ShouldBe("account_access"); manual["NewCategory"].ShouldBe("technical_issue");
+        manual["PrevPriority"].ShouldBe("medium"); manual["NewPriority"].ShouldBe("urgent");
     }
 
     [Fact]

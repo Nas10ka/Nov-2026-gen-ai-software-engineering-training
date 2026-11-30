@@ -98,57 +98,55 @@ public sealed class TicketService : ITicketService
 
     public (Ticket? Ticket, TicketValidationResult Validation, bool NotFound) Update(Guid id, UpdateTicketRequest request)
     {
-        var existing = _repository.GetById(id);
-        if (existing is null)
+        var validation = new TicketValidationResult();
+        var found = false;
+        var saved = _repository.Update(id, existing =>
         {
-            return (null, new TicketValidationResult(), true);
-        }
+            found = true;
+            validation = TicketValidator.ValidateUpdate(request, existing, out var updated);
+            if (!validation.IsValid || updated is null)
+            {
+                return null;
+            }
 
-        var validation = TicketValidator.ValidateUpdate(request, existing, out var updated);
-        if (!validation.IsValid || updated is null)
-        {
-            return (null, validation, false);
-        }
+            updated.UpdatedAt = DateTime.UtcNow;
 
-        updated.UpdatedAt = DateTime.UtcNow;
+            if (existing.Status != TicketStatus.Resolved && updated.Status == TicketStatus.Resolved)
+            {
+                updated.ResolvedAt = DateTime.UtcNow;
+            }
+            else if (existing.Status == TicketStatus.Resolved &&
+                     updated.Status is TicketStatus.New or TicketStatus.InProgress or TicketStatus.WaitingCustomer)
+            {
+                updated.ResolvedAt = null;
+            }
 
-        if (existing.Status != TicketStatus.Resolved && updated.Status == TicketStatus.Resolved)
-        {
-            updated.ResolvedAt = DateTime.UtcNow;
-        }
-        else if (existing.Status == TicketStatus.Resolved &&
-                 updated.Status is TicketStatus.New or TicketStatus.InProgress or TicketStatus.WaitingCustomer)
-        {
-            updated.ResolvedAt = null;
-        }
+            var categoryChanged = request.Category is not null && updated.Category != existing.Category;
+            var priorityChanged = request.Priority is not null && updated.Priority != existing.Priority;
 
-        var categoryChanged = request.Category is not null && updated.Category != existing.Category;
-        var priorityChanged = request.Priority is not null && updated.Priority != existing.Priority;
+            if (categoryChanged || priorityChanged)
+            {
+                updated.ClassificationOverridden = true;
+                _classifier.LogManualOverride(id, existing.Category, updated.Category, existing.Priority, updated.Priority);
+            }
 
-        if (categoryChanged || priorityChanged)
-        {
-            updated.ClassificationOverridden = true;
-            _classifier.LogManualOverride(id, existing.Category, updated.Category, existing.Priority, updated.Priority);
-        }
-
-        var saved = _repository.Update(updated);
-        return (saved, validation, saved is null);
+            return updated;
+        });
+        return (saved, validation, !found);
     }
 
     public bool Delete(Guid id) => _repository.Delete(id);
 
     public ClassificationResponse? AutoClassify(Guid id)
     {
-        var existing = _repository.GetById(id);
-        if (existing is null)
+        ClassificationResponse? result = null;
+        var saved = _repository.Update(id, existing =>
         {
-            return null;
-        }
-
-        var result = ApplyClassification(existing);
-        existing.UpdatedAt = DateTime.UtcNow;
-        _repository.Update(existing);
-        return result;
+            result = ApplyClassification(existing);
+            existing.UpdatedAt = DateTime.UtcNow;
+            return existing;
+        });
+        return saved is null ? null : result;
     }
 
     private ClassificationResponse ApplyClassification(Ticket ticket)

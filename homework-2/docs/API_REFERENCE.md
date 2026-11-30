@@ -128,14 +128,14 @@ Bulk-imports tickets from CSV, JSON, or XML payloads. Supports both `multipart/f
 | --- | --- | --- | --- |
 | `format` | `string` | `null` | Explicit format override: `csv`, `json`, or `xml` (leading `.` is stripped, case-insensitive). |
 | `auto_classify` | `boolean` | `false` | When `true`, runs auto-classification on each valid ticket before saving. |
-| `allow_duplicates` | `boolean` | `false` | When `false`, skips tickets whose normalized SHA-256 fingerprint (`customer_email \| subject \| description`, trimmed and lowercased) already exists in the store. |
+| `allow_duplicates` | `boolean` | `false` | When `false`, skips tickets whose normalized SHA-256 fingerprint (JSON-encoded tuple of customer email, subject, and description, each trimmed and lowercased) already exists in the store. |
 
 #### Headers
 
 - **Request Header:**
   - `Idempotency-Key` (`string`, optional) — Unique client-generated key for safe retries. Whitespace is trimmed.
     - If the same key is sent while a previous import with that key is still executing, the server returns `409 Conflict`.
-    - If the same key is sent after a previous import succeeded, the server returns `200 OK` with the cached `BulkImportResult` (`idempotent_replay: true`) and sets response header `X-Idempotent-Replay: true` without re-importing records.
+    - If the same key and identical bytes, resolved format, `auto_classify`, and `allow_duplicates` options are sent after a previous import succeeded, the server returns `200 OK` with the cached `BulkImportResult` (`idempotent_replay: true`) and sets response header `X-Idempotent-Replay: true` without re-importing records.
     - If an import fails (for example, malformed file or empty body), the key is abandoned so the client can fix the payload and retry with the same key.
 - **Response Header (on replay):**
   - `X-Idempotent-Replay: true`
@@ -333,7 +333,7 @@ curl -X PUT http://localhost:5050/tickets/3fa85f64-5717-4562-b3fc-2c963f66afa6 \
 
 ### `DELETE /tickets/{id}`
 
-Deletes a ticket and removes its duplicate-detection fingerprint (if owned by that ticket).
+Deletes a ticket and removes its ID from the fingerprint ownership set. The fingerprint remains indexed while any matching ticket survives.
 
 - **Path Parameters:**
   - `id` (`uuid`, required) — Ticket ID.
@@ -420,7 +420,7 @@ curl -X POST http://localhost:5050/tickets/3fa85f64-5717-4562-b3fc-2c963f66afa6/
 | `total_records` | `integer` | Total parsed records in the uploaded payload. |
 | `successful` | `integer` | Number of valid, non-duplicate records created. |
 | `failed` | `integer` | Number of records that failed validation. |
-| `skipped_duplicates` | `integer` | Number of valid records skipped because an identical fingerprint (`customer_email \| subject \| description`) already existed (when `allow_duplicates=false`). |
+| `skipped_duplicates` | `integer` | Number of valid records skipped because an identical fingerprint (normalized email, subject, description tuple) already existed (when `allow_duplicates=false`). |
 | `idempotent_replay` | `boolean` | `true` if served from the idempotency cache; otherwise `false`. |
 | `imported_ticket_ids` | `string[]` (UUID[]) | IDs of newly created tickets in this import. |
 | `errors` | `ImportRowError[]` | Validation failures per record (`{ "record_index": 1, "errors": ["..."] }`, 1-based index). |
@@ -539,3 +539,38 @@ Returned by `ExceptionHandlingMiddleware` when an unhandled server exception occ
   "trace_id": "0HN8K2L1P0ABC:00000002"
 }
 ```
+
+## Import limits, conflicts, and persistence
+
+The default payload limit is **5,242,880 bytes** and the default record limit is **5,000**.
+Set `ImportLimits__MaxUploadBytes` and `ImportLimits__MaxRecords` to positive values to override them.
+An oversized payload or record set returns `400` with an `error` describing the limit, before ticket writes.
+Hosting servers may impose a lower body limit and return `413`.
+
+A reused `Idempotency-Key` with different bytes or resolved import options returns `409`:
+
+```json
+{"error":"Idempotency-Key was already used with different content or import options."}
+```
+
+An identical request while its owner is processing returns `409` with “currently in progress”.
+An exact completed retry returns the original IDs and summary, `idempotent_replay: true`, and `X-Idempotent-Replay: true`.
+The original response has no replay header. Filenames and MIME types matter only when resolving the parser format.
+
+Completed recovery entries expire **24 hours after completion**. Capacity defaults to **1,000 entries**.
+Configure `ImportIdempotency__Retention` (TimeSpan, e.g. `01:00:00`) and `ImportIdempotency__Capacity`.
+Pending entries never expire or get evicted. A full store returns `503` with “Import recovery capacity reached. Retry later.”
+A process restart loses both tickets and recovery state. After completed-entry expiry, `allow_duplicates=true` can insert duplicates again.
+
+JSON arrays and `{ "tickets": [...] }` wrappers support null rows as validation failures.
+`[null]` returns `200`, `total_records: 1`, `successful: 0`, `failed: 1`, and a one-based row error:
+
+```json
+{"record_index":1,"errors":["Ticket record must be an object, not null."]}
+```
+
+Valid object rows persist even when other object/null rows fail validation.
+Malformed documents or incompatible JSON value types return `400` before any row writes.
+CSV header lookup trims whitespace and ignores case; quoted multiline fields preserve internal newlines.
+Uploads finish buffering before parsing or writing. Buffering is not a database transaction or a crash-safe commit across stores.
+Unexpected failures during row processing may leave previously inserted rows; default content deduplication protects retries within the surviving process.

@@ -23,6 +23,7 @@ fi
 run_verify() {
   echo "==> [1/5] Restoring & running .NET 11 backend tests with coverage..."
   cd "$ROOT_DIR"
+  python3 "$ROOT_DIR/scripts/check_coverage.py" --self-test
   rm -rf "$ROOT_DIR/TestResults"
   "$DOTNET_BIN" restore "$SLN_PATH" --disable-build-servers
   "$DOTNET_BIN" test "$SLN_PATH" \
@@ -30,7 +31,9 @@ run_verify() {
     --disable-build-servers \
     --collect:"XPlat Code Coverage" \
     --results-directory "$ROOT_DIR/TestResults" \
+    --logger "trx;LogFileName=backend.trx" \
     --verbosity normal
+  python3 "$ROOT_DIR/scripts/check_coverage.py" "$ROOT_DIR"/TestResults/*/coverage.cobertura.xml
 
   echo "==> [2/5] Installing frontend dependencies (if needed)..."
   cd "$FRONTEND_DIR"
@@ -41,6 +44,7 @@ run_verify() {
   echo "==> [3/5] Running frontend typecheck, Vitest + MSW coverage, and production build..."
   CI=true npm run typecheck
   CI=true npm run test:coverage
+  python3 "$ROOT_DIR/scripts/check_coverage.py" "$FRONTEND_DIR/coverage/lcov.info"
   npm run build
 
   echo "==> [4/5] Ensuring Playwright Chromium browser is installed..."

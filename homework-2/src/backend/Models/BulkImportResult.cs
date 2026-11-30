@@ -16,13 +16,15 @@ public sealed class BulkImportResult
     public List<Guid> ImportedTicketIds { get; set; } = new();
     public List<ImportRowError> Errors { get; set; } = new();
 
-    public BulkImportResult CloneAsReplay() => new()
+    public BulkImportResult CloneAsReplay() => Clone(true);
+
+    public BulkImportResult Clone(bool replay = false) => new()
     {
         TotalRecords = TotalRecords,
         Successful = Successful,
         Failed = Failed,
         SkippedDuplicates = SkippedDuplicates,
-        IdempotentReplay = true,
+        IdempotentReplay = replay,
         ImportedTicketIds = new List<Guid>(ImportedTicketIds),
         Errors = Errors.Select(e => new ImportRowError
         {

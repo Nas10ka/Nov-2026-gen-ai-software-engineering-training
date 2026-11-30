@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useReducer,
+  useRef,
   type ReactNode,
 } from 'react';
 import { ApiError, ticketsApi } from '../api/ticketsApi';
@@ -83,10 +84,10 @@ function ticketReducer(state: TicketState, action: TicketAction): TicketState {
     case 'SELECT_TICKET':
       return { ...state, selectedTicket: action.ticket };
     case 'UPSERT_TICKET': {
-      const exists = state.tickets.some((t) => t.id === action.ticket.id);
-      const tickets = exists
-        ? state.tickets.map((t) => (t.id === action.ticket.id ? action.ticket : t))
-        : [action.ticket, ...state.tickets];
+      const remaining = state.tickets.filter(t => t.id !== action.ticket.id);
+      const tickets = matchesFilters(action.ticket, state.filters)
+        ? [action.ticket, ...remaining].sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id))
+        : remaining;
       const selectedTicket =
         state.selectedTicket?.id === action.ticket.id ? action.ticket : state.selectedTicket;
       return { ...state, tickets, selectedTicket, serverStatus: 'online', error: null };
@@ -128,18 +129,32 @@ function classifyConnectivityStatus(err: unknown): ServerStatus {
   return 'online';
 }
 
+function matchesFilters(ticket: Ticket, filters: TicketFilters): boolean {
+  if (filters.category && filters.category !== ticket.category) return false;
+  if (filters.priority && filters.priority !== ticket.priority) return false;
+  if (filters.status && filters.status !== ticket.status) return false;
+  const search = filters.search?.trim().toLowerCase();
+  return !search || [ticket.subject, ticket.description, ticket.customer_name, ticket.customer_email,
+    ticket.customer_id, ...ticket.tags].some(value => value.toLowerCase().includes(search));
+}
+
 export function TicketProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(ticketReducer, initialState);
   const { addToast } = useToast();
+  const filtersRef = useRef(state.filters);
+  const requestVersion = useRef(0);
+  filtersRef.current = state.filters;
 
   const fetchTickets = useCallback(
     async (overrideFilters?: TicketFilters) => {
-      const activeFilters = overrideFilters ?? state.filters;
+      const activeFilters = overrideFilters ?? filtersRef.current;
+      const version = ++requestVersion.current;
       dispatch({ type: 'FETCH_START' });
       try {
         const tickets = await ticketsApi.list(activeFilters);
-        dispatch({ type: 'FETCH_SUCCESS', tickets });
+        if (version === requestVersion.current) dispatch({ type: 'FETCH_SUCCESS', tickets });
       } catch (err) {
+        if (version !== requestVersion.current) return;
         const message = err instanceof Error ? err.message : 'Failed to load tickets.';
         dispatch({
           type: 'FETCH_ERROR',
@@ -148,7 +163,7 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [state.filters],
+    [],
   );
 
   useEffect(() => {
@@ -173,10 +188,14 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   }, [addToast, fetchTickets, state.filters]);
 
   const setFilters = useCallback((filters: TicketFilters) => {
+    ++requestVersion.current;
+    filtersRef.current = filters;
     dispatch({ type: 'SET_FILTERS', filters });
   }, []);
 
   const clearFilters = useCallback(() => {
+    ++requestVersion.current;
+    filtersRef.current = initialFilters;
     dispatch({ type: 'SET_FILTERS', filters: initialFilters });
   }, []);
 
@@ -188,7 +207,9 @@ export function TicketProvider({ children }: { children: ReactNode }) {
     async (payload: CreateTicketPayload): Promise<Ticket> => {
       try {
         const created = await ticketsApi.create(payload);
+        ++requestVersion.current;
         dispatch({ type: 'UPSERT_TICKET', ticket: created });
+        await fetchTickets();
         addToast('success', `Ticket "${created.subject}" created.`);
         return created;
       } catch (err) {
@@ -201,14 +222,16 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    [addToast],
+    [addToast, fetchTickets],
   );
 
   const updateTicket = useCallback(
     async (id: string, payload: UpdateTicketPayload): Promise<Ticket> => {
       try {
         const updated = await ticketsApi.update(id, payload);
+        ++requestVersion.current;
         dispatch({ type: 'UPSERT_TICKET', ticket: updated });
+        await fetchTickets();
         addToast('success', `Ticket "${updated.subject}" updated.`);
         return updated;
       } catch (err) {
@@ -221,14 +244,16 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    [addToast],
+    [addToast, fetchTickets],
   );
 
   const deleteTicket = useCallback(
     async (id: string): Promise<void> => {
       try {
         await ticketsApi.delete(id);
+        ++requestVersion.current;
         dispatch({ type: 'REMOVE_TICKET', id });
+        await fetchTickets();
         addToast('success', 'Ticket deleted.');
       } catch (err) {
         const status = classifyConnectivityStatus(err);
@@ -240,7 +265,7 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    [addToast],
+    [addToast, fetchTickets],
   );
 
   const autoClassifyTicket = useCallback(
@@ -248,7 +273,9 @@ export function TicketProvider({ children }: { children: ReactNode }) {
       try {
         const classification = await ticketsApi.autoClassify(id);
         const refreshed = await ticketsApi.getById(id);
+        ++requestVersion.current;
         dispatch({ type: 'UPSERT_TICKET', ticket: refreshed });
+        await fetchTickets();
         addToast(
           'success',
           `Classified as ${classification.category} (${classification.priority}, ${Math.round(classification.confidence * 100)}% confidence).`,
@@ -264,14 +291,14 @@ export function TicketProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    [addToast],
+    [addToast, fetchTickets],
   );
 
   const importTickets = useCallback(
     async (file: File, autoClassify: boolean, idempotencyKey: string): Promise<BulkImportResult> => {
       try {
         const result = await ticketsApi.importFile(file, autoClassify, idempotencyKey);
-        await fetchTickets(state.filters);
+        await fetchTickets();
         if (result.idempotent_replay) {
           addToast(
             'info',
@@ -301,7 +328,7 @@ export function TicketProvider({ children }: { children: ReactNode }) {
     try {
       await ticketsApi.checkHealth();
       dispatch({ type: 'SET_SERVER_STATUS', status: 'online' });
-      await fetchTickets(state.filters);
+      await fetchTickets();
       addToast('success', 'Connected to support ticket server.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Server still unreachable.';

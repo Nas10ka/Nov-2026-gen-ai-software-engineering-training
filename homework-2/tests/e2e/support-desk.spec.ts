@@ -30,21 +30,39 @@ test.describe.serial('SupportDesk AI Live Full-Stack E2E Flows', () => {
     await page.screenshot({ path: UI_SCREENSHOT_PATH, fullPage: false });
   });
 
-  test('2. Filters tickets by category, priority, and search then clears filters', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByLabel('Ticket summary metrics')).toContainText('50');
-
-    await page.getByLabel('Category').selectOption('billing_question');
-    await page.getByLabel('Search').fill('invoice');
-
-    const rows = page.locator('tbody tr');
-    await expect(rows.first()).toBeVisible();
-    const filteredCount = await rows.count();
-    expect(filteredCount).toBeGreaterThan(0);
-    expect(filteredCount).toBeLessThan(50);
-
-    await page.getByRole('button', { name: 'Clear' }).click();
-    await expect(page.getByLabel('Ticket summary metrics')).toContainText('50');
+  test('2. Filters category, priority, status and search with exact row values', async ({ page, request }) => {
+    const ids: string[] = [];
+    const marker = 'Filter audit unique';
+    try {
+      for (const [index, category, priority, status] of [
+        [0, 'billing_question', 'high', 'waiting_customer'],
+        [1, 'other', 'high', 'waiting_customer'],
+        [2, 'billing_question', 'low', 'waiting_customer'],
+        [3, 'billing_question', 'high', 'closed'],
+      ] as const) {
+        const response = await request.post('/tickets', { data: {
+          customer_id: `FILTER-${index}`, customer_email: `filter${index}@example.com`, customer_name: 'Filter Tester',
+          subject: `${marker} ${index}`, description: 'Filter regression description.', category, priority, status,
+        } });
+        expect(response.status()).toBe(201);
+        ids.push((await response.json()).id);
+      }
+      await page.goto('/');
+      await page.getByLabel('Category').selectOption('billing_question');
+      await page.getByLabel('Priority', { exact: true }).selectOption('high');
+      await page.getByLabel('Status', { exact: true }).selectOption('waiting_customer');
+      await page.getByLabel('Search', { exact: true }).fill(marker);
+      const rows = page.locator('tbody tr');
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText(`${marker} 0`);
+      await expect(rows.first().locator('td').nth(2)).toHaveText('Billing');
+      await expect(rows.first().locator('td').nth(3)).toHaveText('↑High');
+      await expect(rows.first().locator('td').nth(4)).toHaveText('WAITING CUSTOMER');
+      await page.getByRole('button', { name: 'Clear', exact: true }).click();
+      for (const index of [0, 1, 2, 3]) await expect(page.locator('tbody').getByText(`${marker} ${index}`, { exact: true })).toBeVisible();
+    } finally {
+      for (const id of ids) expect((await request.delete(`/tickets/${id}`)).status()).toBe(204);
+    }
   });
 
   test('3. Create validation -> Create -> Auto-Classify -> Manual Override -> Delete lifecycle', async ({
@@ -89,12 +107,16 @@ test.describe.serial('SupportDesk AI Live Full-Stack E2E Flows', () => {
     await expect(page.locator('tbody').getByText('E2E Critical 2FA Login Lockout')).toHaveCount(0);
   });
 
-  test('4. Handles backend server unreachable gracefully and preserves form data until retry', async ({
-    page,
+  test('4. Handles offline/online and submits preserved form after backend recovery', async ({
+    page, context, request,
   }) => {
     await page.goto('/');
     await expect(page.getByText('API Online')).toBeVisible();
 
+    await context.setOffline(true);
+    await expect(page.getByTestId('connection-banner')).toContainText('offline');
+    await context.setOffline(false);
+    await expect(page.getByText('API Online')).toBeVisible();
     await page.route('**/tickets*', (route) => route.abort('connectionrefused'));
 
     // Trigger a filtered fetch while server is unreachable
@@ -113,11 +135,19 @@ test.describe.serial('SupportDesk AI Live Full-Stack E2E Flows', () => {
     await page.getByRole('button', { name: 'Create Ticket' }).click();
 
     await expect(page.getByLabel('Customer ID *')).toHaveValue('CUST-DOWN');
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByLabel('Subject *')).toHaveValue('Preserved subject while offline');
+    await page.unroute('**/tickets*');
+    const createdResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/tickets' && response.request().method() === 'POST' && response.status() === 201);
+    await page.getByRole('button', { name: 'Create Ticket' }).click();
+    const created = await (await createdResponse).json();
+    await expect(page.getByLabel('Customer ID *')).toHaveCount(0);
+    expect(created.subject).toBe('Preserved subject while offline');
+    expect(created.customer_id).toBe('CUST-DOWN');
+    expect((await request.delete(`/tickets/${created.id}`)).status()).toBe(204);
 
     // Restore server and recover via Retry Connection button
     await page.unroute('**/tickets*');
-    await page.getByRole('button', { name: 'Retry Connection' }).click();
+    await page.reload();
     await expect(page.getByText('API Online')).toBeVisible();
     await page.getByLabel('Search').fill('');
     await expect(page.getByLabel('Ticket summary metrics')).toContainText('50');

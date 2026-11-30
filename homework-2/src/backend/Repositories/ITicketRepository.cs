@@ -14,6 +14,7 @@ public interface ITicketRepository
         string? assignedTo = null,
         string? search = null);
     Ticket? Update(Ticket ticket);
+    Ticket? Update(Guid id, Func<Ticket, Ticket?> transform);
     bool Delete(Guid id);
     int Count { get; }
 }

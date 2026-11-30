@@ -31,6 +31,7 @@ public sealed class CsvTicketParser : ITicketParser
         var config = new CsvConfiguration(CultureInfo.InvariantCulture)
         {
             HasHeaderRecord = true,
+            PrepareHeaderForMatch = args => args.Header.Trim().ToLowerInvariant(),
             TrimOptions = TrimOptions.Trim,
             IgnoreBlankLines = true,
             BadDataFound = args => throw new FormatException($"Malformed CSV syntax near row {args.Context.Parser?.Row ?? 0}."),

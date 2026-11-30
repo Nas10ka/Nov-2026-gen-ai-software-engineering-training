@@ -127,7 +127,13 @@ export function isSupportedImportFile(fileName: string): boolean {
 export async function computeUploadIdempotencyKey(file: File, autoClassify: boolean): Promise<string> {
   const arrayBuffer = typeof file.arrayBuffer === 'function'
     ? await file.arrayBuffer()
-    : await new Response(file).arrayBuffer();
+    : await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read upload file.'));
+      reader.onabort = () => reject(new Error('Upload file read was interrupted.'));
+      reader.readAsArrayBuffer(file);
+    });
   const suffix = new TextEncoder().encode(`:${file.name}:${file.size}:${autoClassify}`);
   const combined = new Uint8Array(arrayBuffer.byteLength + suffix.byteLength);
   combined.set(new Uint8Array(arrayBuffer), 0);
