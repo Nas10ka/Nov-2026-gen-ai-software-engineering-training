@@ -1,0 +1,6 @@
+customer_id,customer_email,customer_name,subject,description,category,priority,status,assigned_to,tags,source,browser,device_type
+CUST-901,valid.one@example.com,Alice Valid,Valid login issue,Cannot log in with my password after enabling two-factor authentication yesterday.,account_access,urgent,new,agent_sam,login;2fa,web_form,Chrome 130,desktop
+CUST-902,not-an-email,Bob BadEmail,Email validation fail,This row has an invalid customer email address and should be rejected.,technical_issue,high,new,,email,api,Firefox 131,desktop
+CUST-903,valid.two@example.com,Carol ShortDesc,Short description,Too short,billing_question,medium,new,,billing,email,Safari 18,mobile
+CUST-904,valid.three@example.com,Dave BadEnum,Unknown category enum,This ticket uses an invalid category string that does not exist in schema.,unknown_category,low,new,,other,chat,Edge 130,tablet
+CUST-905,valid.four@example.com,Eve Valid,Billing invoice copy,Please send a PDF copy of last month invoice for our accounting team.,billing_question,low,resolved,agent_mia,invoice;pdf,email,Chrome 130,desktop

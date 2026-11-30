@@ -1,0 +1,67 @@
+[
+  {
+    "customer_id": "CUST-911",
+    "customer_email": "json.valid@example.com",
+    "customer_name": "Valid JSON User",
+    "subject": "App crashes on export",
+    "description": "Clicking export to CSV causes an immediate crash with HTTP 500 error in production.",
+    "category": "technical_issue",
+    "priority": "urgent",
+    "status": "new",
+    "assigned_to": "agent_alex",
+    "tags": ["export", "crash"],
+    "metadata": {
+      "source": "web_form",
+      "browser": "Chrome 130",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-912",
+    "customer_email": "missing.name@example.com",
+    "customer_name": "",
+    "subject": "Missing customer name",
+    "description": "Customer name is empty so validation must reject this JSON record cleanly.",
+    "category": "other",
+    "priority": "medium",
+    "status": "new",
+    "tags": ["validation"],
+    "metadata": {
+      "source": "api",
+      "browser": "curl",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-913",
+    "customer_email": "long.subject@example.com",
+    "customer_name": "Long Subject",
+    "subject": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "description": "Subject length is 201 characters which exceeds the 200 character maximum limit.",
+    "category": "bug_report",
+    "priority": "high",
+    "status": "new",
+    "tags": ["boundary"],
+    "metadata": {
+      "source": "web_form",
+      "browser": "Firefox 131",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "CUST-914",
+    "customer_email": "bad.priority@example.com",
+    "customer_name": "Bad Priority",
+    "subject": "Invalid priority enum",
+    "description": "This record supplies an unsupported priority value named extreme_priority.",
+    "category": "feature_request",
+    "priority": "extreme_priority",
+    "status": "new",
+    "tags": ["enum"],
+    "metadata": {
+      "source": "chat",
+      "browser": "Safari 18",
+      "device_type": "mobile"
+    }
+  }
+]
