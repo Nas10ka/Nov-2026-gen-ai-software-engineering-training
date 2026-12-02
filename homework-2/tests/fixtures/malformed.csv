@@ -1,0 +1,2 @@
+customer_id,customer_email,customer_name,subject,description,category,priority,status,assigned_to,tags,source,browser,device_type
+CUST-999,broken@example.com,Broken Quote,"Unclosed quote subject,Description without closing quote for malformed csv test,technical_issue,high,new,,broken,web_form,Chrome,desktop

@@ -1,0 +1,422 @@
+[
+  {
+    "customer_id": "JSON-1000",
+    "customer_email": "emma.chen.json0@example.com",
+    "customer_name": "Emma Chen",
+    "subject": "[JSON #1] Cannot access account after 2FA reset",
+    "description": "I am locked out of my workspace and cannot sign in after changing my phone, even with recovery codes. Reference batch JSON-001 for Emma Chen, urgent review requested.",
+    "category": "account_access",
+    "priority": "high",
+    "status": "new",
+    "assigned_to": "agent_sam",
+    "tags": [
+      "login",
+      "2fa",
+      "json"
+    ],
+    "metadata": {
+      "source": "web_form",
+      "browser": "Chrome 130",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "JSON-1001",
+    "customer_email": "liam.silva.json1@example.com",
+    "customer_name": "Liam Silva",
+    "subject": "[JSON #2] Dashboard throws 500 server error",
+    "description": "Opening the analytics tab causes an HTTP 500 timeout and production down warning for our org. Reference batch JSON-002 for Liam Silva.",
+    "category": "technical_issue",
+    "priority": "urgent",
+    "status": "waiting_customer",
+    "assigned_to": "agent_mia",
+    "tags": [
+      "500",
+      "outage",
+      "json"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Firefox 131",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "JSON-1002",
+    "customer_email": "olivia.brown.json2@example.com",
+    "customer_name": "Olivia Brown",
+    "subject": "[JSON #3] Duplicate charge on monthly invoice",
+    "description": "Our corporate credit card was charged twice for the November subscription invoice; please issue a refund. Reference batch JSON-003 for Olivia Brown.",
+    "category": "billing_question",
+    "priority": "low",
+    "status": "closed",
+    "assigned_to": "agent_alex",
+    "tags": [
+      "invoice",
+      "refund",
+      "json"
+    ],
+    "metadata": {
+      "source": "api",
+      "browser": "Safari 18",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "JSON-1003",
+    "customer_email": "noah.kim.json3@example.com",
+    "customer_name": "Noah Kim",
+    "subject": "[JSON #4] Please add dark mode theme",
+    "description": "A native dark mode option would be a great cosmetic improvement for night-shift support agents. Reference batch JSON-004 for Noah Kim.",
+    "category": "feature_request",
+    "priority": "medium",
+    "status": "in_progress",
+    "assigned_to": "agent_liam",
+    "tags": [
+      "dark_mode",
+      "ui",
+      "json"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Edge 130",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "JSON-1004",
+    "customer_email": "ava.okafor.json4@example.com",
+    "customer_name": "Ava Okafor",
+    "subject": "[JSON #5] Filter resets after editing a ticket",
+    "description": "Steps to reproduce: filter by urgent, edit one ticket, save. Expected behavior: filter stays active. Actual behavior: filter clears. Reference batch JSON-005 for Ava Okafor.",
+    "category": "bug_report",
+    "priority": "high",
+    "status": "resolved",
+    "assigned_to": null,
+    "tags": [
+      "regression",
+      "filters",
+      "json"
+    ],
+    "metadata": {
+      "source": "phone",
+      "browser": "Mobile Safari",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "JSON-1005",
+    "customer_email": "ethan.patel.json5@example.com",
+    "customer_name": "Ethan Patel",
+    "subject": "[JSON #6] Partnership inquiry for Q1 webinar",
+    "description": "Our customer success team would like to coordinate a joint customer training webinar early next year. Reference batch JSON-006 for Ethan Patel.",
+    "category": "other",
+    "priority": "urgent",
+    "status": "new",
+    "assigned_to": "agent_sam",
+    "tags": [
+      "general",
+      "partnership",
+      "json"
+    ],
+    "metadata": {
+      "source": "web_form",
+      "browser": "Chrome 130",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "JSON-1006",
+    "customer_email": "sophia.johnson.json6@example.com",
+    "customer_name": "Sophia Johnson",
+    "subject": "[JSON #7] Password reset email never arrives",
+    "description": "Tried resetting my password three times today; verification code never lands in inbox or spam folder. Reference batch JSON-007 for Sophia Johnson.",
+    "category": "account_access",
+    "priority": "low",
+    "status": "waiting_customer",
+    "assigned_to": "agent_mia",
+    "tags": [
+      "password",
+      "authentication",
+      "json"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Firefox 131",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "JSON-1007",
+    "customer_email": "mason.kowalski.json7@example.com",
+    "customer_name": "Mason Kowalski",
+    "subject": "[JSON #8] Desktop app crashes on large export",
+    "description": "Application freezes and crashes whenever exporting more than five hundred rows to PDF. Reference batch JSON-008 for Mason Kowalski, urgent review requested.",
+    "category": "technical_issue",
+    "priority": "medium",
+    "status": "closed",
+    "assigned_to": "agent_alex",
+    "tags": [
+      "crash",
+      "performance",
+      "json"
+    ],
+    "metadata": {
+      "source": "api",
+      "browser": "Safari 18",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "JSON-1008",
+    "customer_email": "isabella.muller.json8@example.com",
+    "customer_name": "Isabella Muller",
+    "subject": "[JSON #9] Need updated tax receipt for payment",
+    "description": "Accounting needs an updated billing receipt showing our VAT number for yesterday's annual payment. Reference batch JSON-009 for Isabella Muller.",
+    "category": "billing_question",
+    "priority": "high",
+    "status": "in_progress",
+    "assigned_to": "agent_liam",
+    "tags": [
+      "receipt",
+      "billing",
+      "json"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Edge 130",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "JSON-1009",
+    "customer_email": "lucas.lindqvist.json9@example.com",
+    "customer_name": "Lucas Lindqvist",
+    "subject": "[JSON #10] Suggestion for CSV column mapping",
+    "description": "Would be nice to support custom column mapping during bulk import as an enhancement. Reference batch JSON-010 for Lucas Lindqvist.",
+    "category": "feature_request",
+    "priority": "urgent",
+    "status": "resolved",
+    "assigned_to": null,
+    "tags": [
+      "enhancement",
+      "import",
+      "json"
+    ],
+    "metadata": {
+      "source": "phone",
+      "browser": "Mobile Safari",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "JSON-1010",
+    "customer_email": "mia.garcia.json10@example.com",
+    "customer_name": "Mia Garcia",
+    "subject": "[JSON #11] Date picker shows wrong timezone",
+    "description": "Defect in detail drawer: resolved_at renders local time instead of UTC. Reproduction steps attached in trace. Reference batch JSON-011 for Mia Garcia.",
+    "category": "bug_report",
+    "priority": "low",
+    "status": "new",
+    "assigned_to": "agent_sam",
+    "tags": [
+      "defect",
+      "timezone",
+      "json"
+    ],
+    "metadata": {
+      "source": "web_form",
+      "browser": "Chrome 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "JSON-1011",
+    "customer_email": "logan.nakamura.json11@example.com",
+    "customer_name": "Logan Nakamura",
+    "subject": "[JSON #12] Update primary company mailing address",
+    "description": "Please update our organization profile contact address to our new Austin office headquarters. Reference batch JSON-012 for Logan Nakamura.",
+    "category": "other",
+    "priority": "medium",
+    "status": "waiting_customer",
+    "assigned_to": "agent_mia",
+    "tags": [
+      "admin",
+      "profile",
+      "json"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Firefox 131",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "JSON-1012",
+    "customer_email": "charlotte.chen.json12@example.com",
+    "customer_name": "Charlotte Chen",
+    "subject": "[JSON #13] SSO login redirects in an endless loop",
+    "description": "Corporate SSO authentication fails and returns me to the sign in screen, blocking my team access. Reference batch JSON-013 for Charlotte Chen.",
+    "category": "account_access",
+    "priority": "high",
+    "status": "closed",
+    "assigned_to": "agent_alex",
+    "tags": [
+      "sso",
+      "login",
+      "json"
+    ],
+    "metadata": {
+      "source": "api",
+      "browser": "Safari 18",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "JSON-1013",
+    "customer_email": "james.silva.json13@example.com",
+    "customer_name": "James Silva",
+    "subject": "[JSON #14] API webhook latency exceeds 30 seconds",
+    "description": "Webhook delivery suffers severe latency and frequent timeout errors during peak morning traffic. Reference batch JSON-014 for James Silva.",
+    "category": "technical_issue",
+    "priority": "urgent",
+    "status": "in_progress",
+    "assigned_to": "agent_liam",
+    "tags": [
+      "api",
+      "latency",
+      "json"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Edge 130",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "JSON-1014",
+    "customer_email": "amelia.brown.json14@example.com",
+    "customer_name": "Amelia Brown",
+    "subject": "[JSON #15] Question about upgrading seat pricing",
+    "description": "We want to add fifteen seats mid-cycle and need clarity on prorated subscription pricing. Reference batch JSON-015 for Amelia Brown, urgent review requested.",
+    "category": "billing_question",
+    "priority": "low",
+    "status": "resolved",
+    "assigned_to": null,
+    "tags": [
+      "pricing",
+      "subscription",
+      "json"
+    ],
+    "metadata": {
+      "source": "phone",
+      "browser": "Mobile Safari",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "JSON-1015",
+    "customer_email": "emma.kim.json15@example.com",
+    "customer_name": "Emma Kim",
+    "subject": "[JSON #16] Wishlist: keyboard shortcuts in triage",
+    "description": "Adding vim-style keyboard navigation would be a helpful improvement for high-volume triage. Reference batch JSON-016 for Emma Kim.",
+    "category": "feature_request",
+    "priority": "medium",
+    "status": "new",
+    "assigned_to": "agent_sam",
+    "tags": [
+      "wishlist",
+      "productivity",
+      "json"
+    ],
+    "metadata": {
+      "source": "web_form",
+      "browser": "Chrome 130",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "JSON-1016",
+    "customer_email": "liam.okafor.json16@example.com",
+    "customer_name": "Liam Okafor",
+    "subject": "[JSON #17] Broken pagination on mobile Safari",
+    "description": "Regression broken after last release: tapping page two does nothing on iOS; stack trace shows null ref. Reference batch JSON-017 for Liam Okafor.",
+    "category": "bug_report",
+    "priority": "high",
+    "status": "waiting_customer",
+    "assigned_to": "agent_mia",
+    "tags": [
+      "mobile",
+      "regression",
+      "json"
+    ],
+    "metadata": {
+      "source": "email",
+      "browser": "Firefox 131",
+      "device_type": "mobile"
+    }
+  },
+  {
+    "customer_id": "JSON-1017",
+    "customer_email": "olivia.patel.json17@example.com",
+    "customer_name": "Olivia Patel",
+    "subject": "[JSON #18] Requesting SOC2 compliance packet",
+    "description": "Our procurement team needs the latest annual compliance summary document for vendor review. Reference batch JSON-018 for Olivia Patel.",
+    "category": "other",
+    "priority": "urgent",
+    "status": "closed",
+    "assigned_to": "agent_alex",
+    "tags": [
+      "compliance",
+      "docs",
+      "json"
+    ],
+    "metadata": {
+      "source": "api",
+      "browser": "Safari 18",
+      "device_type": "tablet"
+    }
+  },
+  {
+    "customer_id": "JSON-1018",
+    "customer_email": "noah.johnson.json18@example.com",
+    "customer_name": "Noah Johnson",
+    "subject": "[JSON #19] Account locked due to security alert",
+    "description": "Security notice locked my account and I can't access critical customer dashboards. Reference batch JSON-019 for Noah Johnson.",
+    "category": "account_access",
+    "priority": "low",
+    "status": "in_progress",
+    "assigned_to": "agent_liam",
+    "tags": [
+      "security",
+      "account_locked",
+      "json"
+    ],
+    "metadata": {
+      "source": "chat",
+      "browser": "Edge 130",
+      "device_type": "desktop"
+    }
+  },
+  {
+    "customer_id": "JSON-1019",
+    "customer_email": "ava.kowalski.json19@example.com",
+    "customer_name": "Ava Kowalski",
+    "subject": "[JSON #20] File upload fails to complete",
+    "description": "Uploading attachments over 5MB hangs at ninety percent and fails to save to storage. Reference batch JSON-020 for Ava Kowalski.",
+    "category": "technical_issue",
+    "priority": "medium",
+    "status": "resolved",
+    "assigned_to": null,
+    "tags": [
+      "upload",
+      "error",
+      "json"
+    ],
+    "metadata": {
+      "source": "phone",
+      "browser": "Mobile Safari",
+      "device_type": "mobile"
+    }
+  }
+]

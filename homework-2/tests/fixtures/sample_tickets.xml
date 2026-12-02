@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="utf-8"?>
+<tickets>
+  <ticket>
+    <customer_id>XML-1000</customer_id>
+    <customer_email>emma.chen.xml0@example.com</customer_email>
+    <customer_name>Emma Chen</customer_name>
+    <subject>[XML #1] Cannot access account after 2FA reset</subject>
+    <description>I am locked out of my workspace and cannot sign in after changing my phone, even with recovery codes. Reference batch XML-001 for Emma Chen, urgent review requested.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>new</status>
+    <assigned_to>agent_sam</assigned_to>
+    <tags>
+      <tag>login</tag>
+      <tag>2fa</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome 130</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1001</customer_id>
+    <customer_email>liam.silva.xml1@example.com</customer_email>
+    <customer_name>Liam Silva</customer_name>
+    <subject>[XML #2] Dashboard throws 500 server error</subject>
+    <description>Opening the analytics tab causes an HTTP 500 timeout and production down warning for our org. Reference batch XML-002 for Liam Silva.</description>
+    <category>technical_issue</category>
+    <priority>urgent</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent_mia</assigned_to>
+    <tags>
+      <tag>500</tag>
+      <tag>outage</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Firefox 131</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1002</customer_id>
+    <customer_email>olivia.brown.xml2@example.com</customer_email>
+    <customer_name>Olivia Brown</customer_name>
+    <subject>[XML #3] Duplicate charge on monthly invoice</subject>
+    <description>Our corporate credit card was charged twice for the November subscription invoice; please issue a refund. Reference batch XML-003 for Olivia Brown.</description>
+    <category>billing_question</category>
+    <priority>low</priority>
+    <status>closed</status>
+    <assigned_to>agent_alex</assigned_to>
+    <tags>
+      <tag>invoice</tag>
+      <tag>refund</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1003</customer_id>
+    <customer_email>noah.kim.xml3@example.com</customer_email>
+    <customer_name>Noah Kim</customer_name>
+    <subject>[XML #4] Please add dark mode theme</subject>
+    <description>A native dark mode option would be a great cosmetic improvement for night-shift support agents. Reference batch XML-004 for Noah Kim.</description>
+    <category>feature_request</category>
+    <priority>medium</priority>
+    <status>in_progress</status>
+    <assigned_to>agent_liam</assigned_to>
+    <tags>
+      <tag>dark_mode</tag>
+      <tag>ui</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Edge 130</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1004</customer_id>
+    <customer_email>ava.okafor.xml4@example.com</customer_email>
+    <customer_name>Ava Okafor</customer_name>
+    <subject>[XML #5] Filter resets after editing a ticket</subject>
+    <description>Steps to reproduce: filter by urgent, edit one ticket, save. Expected behavior: filter stays active. Actual behavior: filter clears. Reference batch XML-005 for Ava Okafor.</description>
+    <category>bug_report</category>
+    <priority>high</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>regression</tag>
+      <tag>filters</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Mobile Safari</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1005</customer_id>
+    <customer_email>ethan.patel.xml5@example.com</customer_email>
+    <customer_name>Ethan Patel</customer_name>
+    <subject>[XML #6] Partnership inquiry for Q1 webinar</subject>
+    <description>Our customer success team would like to coordinate a joint customer training webinar early next year. Reference batch XML-006 for Ethan Patel.</description>
+    <category>other</category>
+    <priority>urgent</priority>
+    <status>new</status>
+    <assigned_to>agent_sam</assigned_to>
+    <tags>
+      <tag>general</tag>
+      <tag>partnership</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome 130</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1006</customer_id>
+    <customer_email>sophia.johnson.xml6@example.com</customer_email>
+    <customer_name>Sophia Johnson</customer_name>
+    <subject>[XML #7] Password reset email never arrives</subject>
+    <description>Tried resetting my password three times today; verification code never lands in inbox or spam folder. Reference batch XML-007 for Sophia Johnson.</description>
+    <category>account_access</category>
+    <priority>low</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent_mia</assigned_to>
+    <tags>
+      <tag>password</tag>
+      <tag>authentication</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Firefox 131</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1007</customer_id>
+    <customer_email>mason.kowalski.xml7@example.com</customer_email>
+    <customer_name>Mason Kowalski</customer_name>
+    <subject>[XML #8] Desktop app crashes on large export</subject>
+    <description>Application freezes and crashes whenever exporting more than five hundred rows to PDF. Reference batch XML-008 for Mason Kowalski, urgent review requested.</description>
+    <category>technical_issue</category>
+    <priority>medium</priority>
+    <status>closed</status>
+    <assigned_to>agent_alex</assigned_to>
+    <tags>
+      <tag>crash</tag>
+      <tag>performance</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1008</customer_id>
+    <customer_email>isabella.muller.xml8@example.com</customer_email>
+    <customer_name>Isabella Muller</customer_name>
+    <subject>[XML #9] Need updated tax receipt for payment</subject>
+    <description>Accounting needs an updated billing receipt showing our VAT number for yesterday's annual payment. Reference batch XML-009 for Isabella Muller.</description>
+    <category>billing_question</category>
+    <priority>high</priority>
+    <status>in_progress</status>
+    <assigned_to>agent_liam</assigned_to>
+    <tags>
+      <tag>receipt</tag>
+      <tag>billing</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Edge 130</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1009</customer_id>
+    <customer_email>lucas.lindqvist.xml9@example.com</customer_email>
+    <customer_name>Lucas Lindqvist</customer_name>
+    <subject>[XML #10] Suggestion for CSV column mapping</subject>
+    <description>Would be nice to support custom column mapping during bulk import as an enhancement. Reference batch XML-010 for Lucas Lindqvist.</description>
+    <category>feature_request</category>
+    <priority>urgent</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>enhancement</tag>
+      <tag>import</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Mobile Safari</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1010</customer_id>
+    <customer_email>mia.garcia.xml10@example.com</customer_email>
+    <customer_name>Mia Garcia</customer_name>
+    <subject>[XML #11] Date picker shows wrong timezone</subject>
+    <description>Defect in detail drawer: resolved_at renders local time instead of UTC. Reproduction steps attached in trace. Reference batch XML-011 for Mia Garcia.</description>
+    <category>bug_report</category>
+    <priority>low</priority>
+    <status>new</status>
+    <assigned_to>agent_sam</assigned_to>
+    <tags>
+      <tag>defect</tag>
+      <tag>timezone</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1011</customer_id>
+    <customer_email>logan.nakamura.xml11@example.com</customer_email>
+    <customer_name>Logan Nakamura</customer_name>
+    <subject>[XML #12] Update primary company mailing address</subject>
+    <description>Please update our organization profile contact address to our new Austin office headquarters. Reference batch XML-012 for Logan Nakamura.</description>
+    <category>other</category>
+    <priority>medium</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent_mia</assigned_to>
+    <tags>
+      <tag>admin</tag>
+      <tag>profile</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Firefox 131</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1012</customer_id>
+    <customer_email>charlotte.chen.xml12@example.com</customer_email>
+    <customer_name>Charlotte Chen</customer_name>
+    <subject>[XML #13] SSO login redirects in an endless loop</subject>
+    <description>Corporate SSO authentication fails and returns me to the sign in screen, blocking my team access. Reference batch XML-013 for Charlotte Chen.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>closed</status>
+    <assigned_to>agent_alex</assigned_to>
+    <tags>
+      <tag>sso</tag>
+      <tag>login</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1013</customer_id>
+    <customer_email>james.silva.xml13@example.com</customer_email>
+    <customer_name>James Silva</customer_name>
+    <subject>[XML #14] API webhook latency exceeds 30 seconds</subject>
+    <description>Webhook delivery suffers severe latency and frequent timeout errors during peak morning traffic. Reference batch XML-014 for James Silva.</description>
+    <category>technical_issue</category>
+    <priority>urgent</priority>
+    <status>in_progress</status>
+    <assigned_to>agent_liam</assigned_to>
+    <tags>
+      <tag>api</tag>
+      <tag>latency</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Edge 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1014</customer_id>
+    <customer_email>amelia.brown.xml14@example.com</customer_email>
+    <customer_name>Amelia Brown</customer_name>
+    <subject>[XML #15] Question about upgrading seat pricing</subject>
+    <description>We want to add fifteen seats mid-cycle and need clarity on prorated subscription pricing. Reference batch XML-015 for Amelia Brown, urgent review requested.</description>
+    <category>billing_question</category>
+    <priority>low</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>pricing</tag>
+      <tag>subscription</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Mobile Safari</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1015</customer_id>
+    <customer_email>emma.kim.xml15@example.com</customer_email>
+    <customer_name>Emma Kim</customer_name>
+    <subject>[XML #16] Wishlist: keyboard shortcuts in triage</subject>
+    <description>Adding vim-style keyboard navigation would be a helpful improvement for high-volume triage. Reference batch XML-016 for Emma Kim.</description>
+    <category>feature_request</category>
+    <priority>medium</priority>
+    <status>new</status>
+    <assigned_to>agent_sam</assigned_to>
+    <tags>
+      <tag>wishlist</tag>
+      <tag>productivity</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome 130</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1016</customer_id>
+    <customer_email>liam.okafor.xml16@example.com</customer_email>
+    <customer_name>Liam Okafor</customer_name>
+    <subject>[XML #17] Broken pagination on mobile Safari</subject>
+    <description>Regression broken after last release: tapping page two does nothing on iOS; stack trace shows null ref. Reference batch XML-017 for Liam Okafor.</description>
+    <category>bug_report</category>
+    <priority>high</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent_mia</assigned_to>
+    <tags>
+      <tag>mobile</tag>
+      <tag>regression</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Firefox 131</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1017</customer_id>
+    <customer_email>olivia.patel.xml17@example.com</customer_email>
+    <customer_name>Olivia Patel</customer_name>
+    <subject>[XML #18] Requesting SOC2 compliance packet</subject>
+    <description>Our procurement team needs the latest annual compliance summary document for vendor review. Reference batch XML-018 for Olivia Patel.</description>
+    <category>other</category>
+    <priority>urgent</priority>
+    <status>closed</status>
+    <assigned_to>agent_alex</assigned_to>
+    <tags>
+      <tag>compliance</tag>
+      <tag>docs</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1018</customer_id>
+    <customer_email>noah.johnson.xml18@example.com</customer_email>
+    <customer_name>Noah Johnson</customer_name>
+    <subject>[XML #19] Account locked due to security alert</subject>
+    <description>Security notice locked my account and I can't access critical customer dashboards. Reference batch XML-019 for Noah Johnson.</description>
+    <category>account_access</category>
+    <priority>low</priority>
+    <status>in_progress</status>
+    <assigned_to>agent_liam</assigned_to>
+    <tags>
+      <tag>security</tag>
+      <tag>account_locked</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Edge 130</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1019</customer_id>
+    <customer_email>ava.kowalski.xml19@example.com</customer_email>
+    <customer_name>Ava Kowalski</customer_name>
+    <subject>[XML #20] File upload fails to complete</subject>
+    <description>Uploading attachments over 5MB hangs at ninety percent and fails to save to storage. Reference batch XML-020 for Ava Kowalski.</description>
+    <category>technical_issue</category>
+    <priority>medium</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>upload</tag>
+      <tag>error</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Mobile Safari</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1020</customer_id>
+    <customer_email>ethan.muller.xml20@example.com</customer_email>
+    <customer_name>Ethan Muller</customer_name>
+    <subject>[XML #21] Cancel plan request before renewal</subject>
+    <description>Please confirm how to cancel plan auto-renewal before December first without losing archived exports. Reference batch XML-021 for Ethan Muller.</description>
+    <category>billing_question</category>
+    <priority>high</priority>
+    <status>new</status>
+    <assigned_to>agent_sam</assigned_to>
+    <tags>
+      <tag>cancel_plan</tag>
+      <tag>billing</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome 130</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1021</customer_id>
+    <customer_email>sophia.lindqvist.xml21@example.com</customer_email>
+    <customer_name>Sophia Lindqvist</customer_name>
+    <subject>[XML #22] Support for Slack alert digests</subject>
+    <description>Please add hourly Slack digest notifications as a minor enhancement for team leads. Reference batch XML-022 for Sophia Lindqvist, urgent review requested.</description>
+    <category>feature_request</category>
+    <priority>urgent</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent_mia</assigned_to>
+    <tags>
+      <tag>notifications</tag>
+      <tag>suggestion</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Firefox 131</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1022</customer_id>
+    <customer_email>mason.garcia.xml22@example.com</customer_email>
+    <customer_name>Mason Garcia</customer_name>
+    <subject>[XML #23] Tag chip overlaps long subject text</subject>
+    <description>Minor cosmetic defect: when subject has 180 chars, tag chips overlap the status badge on tablet. Reference batch XML-023 for Mason Garcia.</description>
+    <category>bug_report</category>
+    <priority>low</priority>
+    <status>closed</status>
+    <assigned_to>agent_alex</assigned_to>
+    <tags>
+      <tag>ui</tag>
+      <tag>defect</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1023</customer_id>
+    <customer_email>isabella.nakamura.xml23@example.com</customer_email>
+    <customer_name>Isabella Nakamura</customer_name>
+    <subject>[XML #24] Schedule onboarding call for new team</subject>
+    <description>We hired four new coordinators and want to schedule an onboarding walkthrough next Tuesday. Reference batch XML-024 for Isabella Nakamura.</description>
+    <category>other</category>
+    <priority>medium</priority>
+    <status>in_progress</status>
+    <assigned_to>agent_liam</assigned_to>
+    <tags>
+      <tag>onboarding</tag>
+      <tag>training</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Edge 130</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1024</customer_id>
+    <customer_email>lucas.chen.xml24@example.com</customer_email>
+    <customer_name>Lucas Chen</customer_name>
+    <subject>[XML #25] Cannot access account after 2FA reset</subject>
+    <description>I am locked out of my workspace and cannot sign in after changing my phone, even with recovery codes. Reference batch XML-025 for Lucas Chen.</description>
+    <category>account_access</category>
+    <priority>high</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>login</tag>
+      <tag>2fa</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Mobile Safari</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1025</customer_id>
+    <customer_email>mia.silva.xml25@example.com</customer_email>
+    <customer_name>Mia Silva</customer_name>
+    <subject>[XML #26] Dashboard throws 500 server error</subject>
+    <description>Opening the analytics tab causes an HTTP 500 timeout and production down warning for our org. Reference batch XML-026 for Mia Silva.</description>
+    <category>technical_issue</category>
+    <priority>urgent</priority>
+    <status>new</status>
+    <assigned_to>agent_sam</assigned_to>
+    <tags>
+      <tag>500</tag>
+      <tag>outage</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>web_form</source>
+      <browser>Chrome 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1026</customer_id>
+    <customer_email>logan.brown.xml26@example.com</customer_email>
+    <customer_name>Logan Brown</customer_name>
+    <subject>[XML #27] Duplicate charge on monthly invoice</subject>
+    <description>Our corporate credit card was charged twice for the November subscription invoice; please issue a refund. Reference batch XML-027 for Logan Brown.</description>
+    <category>billing_question</category>
+    <priority>low</priority>
+    <status>waiting_customer</status>
+    <assigned_to>agent_mia</assigned_to>
+    <tags>
+      <tag>invoice</tag>
+      <tag>refund</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>email</source>
+      <browser>Firefox 131</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1027</customer_id>
+    <customer_email>charlotte.kim.xml27@example.com</customer_email>
+    <customer_name>Charlotte Kim</customer_name>
+    <subject>[XML #28] Please add dark mode theme</subject>
+    <description>A native dark mode option would be a great cosmetic improvement for night-shift support agents. Reference batch XML-028 for Charlotte Kim.</description>
+    <category>feature_request</category>
+    <priority>medium</priority>
+    <status>closed</status>
+    <assigned_to>agent_alex</assigned_to>
+    <tags>
+      <tag>dark_mode</tag>
+      <tag>ui</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>api</source>
+      <browser>Safari 18</browser>
+      <device_type>desktop</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1028</customer_id>
+    <customer_email>james.okafor.xml28@example.com</customer_email>
+    <customer_name>James Okafor</customer_name>
+    <subject>[XML #29] Filter resets after editing a ticket</subject>
+    <description>Steps to reproduce: filter by urgent, edit one ticket, save. Expected behavior: filter stays active. Actual behavior: filter clears. Reference batch XML-029 for James Okafor, urgent review requested.</description>
+    <category>bug_report</category>
+    <priority>high</priority>
+    <status>in_progress</status>
+    <assigned_to>agent_liam</assigned_to>
+    <tags>
+      <tag>regression</tag>
+      <tag>filters</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>chat</source>
+      <browser>Edge 130</browser>
+      <device_type>mobile</device_type>
+    </metadata>
+  </ticket>
+  <ticket>
+    <customer_id>XML-1029</customer_id>
+    <customer_email>amelia.patel.xml29@example.com</customer_email>
+    <customer_name>Amelia Patel</customer_name>
+    <subject>[XML #30] Partnership inquiry for Q1 webinar</subject>
+    <description>Our customer success team would like to coordinate a joint customer training webinar early next year. Reference batch XML-030 for Amelia Patel.</description>
+    <category>other</category>
+    <priority>urgent</priority>
+    <status>resolved</status>
+    <tags>
+      <tag>general</tag>
+      <tag>partnership</tag>
+      <tag>xml</tag>
+    </tags>
+    <metadata>
+      <source>phone</source>
+      <browser>Mobile Safari</browser>
+      <device_type>tablet</device_type>
+    </metadata>
+  </ticket>
+</tickets>
