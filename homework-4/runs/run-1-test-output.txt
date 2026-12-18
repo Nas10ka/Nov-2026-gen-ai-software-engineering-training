@@ -1,0 +1,12 @@
+Execution summary extracted from the captured Run 1 npm output:
+Command: npm test
+Working directory: runs/input/
+Exit code: 0
+tests 23
+suites 0
+pass 23
+fail 0
+cancelled 0
+skipped 0
+todo 0
+duration_ms 121.311

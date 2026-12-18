@@ -1,0 +1,36 @@
+
+> test
+> node --test tests/*.test.mts
+
+✔ get returns undefined for a missing key (0.500541ms)
+✔ get returns a stored value before its deadline (0.079792ms)
+✔ get expires a value exactly at its deadline (0.347916ms)
+✔ get expires a value after its deadline (0.046917ms)
+✔ get removes an expired entry (0.058917ms)
+✔ set replaces an existing value and resets its deadline (0.049667ms)
+✔ set can store a value again after expiration (0.043542ms)
+✔ set rejects invalid TTL 0 without replacing a value (0.169375ms)
+✔ set rejects invalid TTL -1 without replacing a value (0.050666ms)
+✔ set rejects invalid TTL NaN without replacing a value (0.078375ms)
+✔ set rejects invalid TTL Infinity without replacing a value (0.0455ms)
+✔ set rejects invalid TTL -Infinity without replacing a value (0.033209ms)
+✔ set accepts a positive fractional TTL (0.039375ms)
+✔ get preserves the stored value 0 (0.037667ms)
+✔ get preserves the stored value false (0.028042ms)
+✔ get preserves the stored value "" (0.023459ms)
+✔ get preserves the stored value null (0.017666ms)
+✔ expiration of one key does not affect another key (0.031541ms)
+✔ cache instances do not share entries (0.040792ms)
+✔ delete removes an existing entry and returns true (0.041584ms)
+✔ delete returns false for a missing key (0.030917ms)
+✔ delete returns true for an expired entry that has not been read (0.023ms)
+✔ delete leaves other keys unchanged (0.020666ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 128.43
+

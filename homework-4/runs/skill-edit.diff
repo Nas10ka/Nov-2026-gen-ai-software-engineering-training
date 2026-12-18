@@ -1,0 +1,9 @@
+diff --git a/homework-4/skills/unit-tests-FIRST.md b/homework-4/skills/unit-tests-FIRST.md
+index 224aef0..8135237 100644
+--- a/homework-4/skills/unit-tests-FIRST.md
++++ b/homework-4/skills/unit-tests-FIRST.md
+@@ -26,3 +26,4 @@ For good and bad patterns, read [references/unit-tests-first-examples.md](refere
+ The Unit Test Generator agent must load this skill before generating tests and check every generated test against all five FIRST principles. Run the relevant test command and record the command, outcome, test counts when available, and any failures or execution blockers. Do not report unexecuted tests as passing.
+ 
+ Produce the test files and `test-report.md` in the requested output location, or the task's working directory if none is specified. Record the changed code covered, test file paths, FIRST assessment with supporting evidence, execution results, and remaining gaps. If tests fail, report the failure and its cause when known; do not weaken assertions to obtain a pass or edit production code unless authorized.
++For each FIRST assessment, cite supporting evidence as `file:line`; if evidence is unavailable, mark the claim `unknown` and state what is missing.

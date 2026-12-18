@@ -1,0 +1,8 @@
+{
+  "change-summary.md": "50779711d0fa8755e9a0eb0cd56495a40ca1af5748201469e3a750b468199d1f",
+  "package.json": "7162f16c1696252bdf885e5915c25b87b9e783c9326a1af81d36b661de9a40b5",
+  "request.md": "84487dfe8f3af9515642118ba6bc781aef3220ad3e9c2428cc8f71bed5d3f90f",
+  "skills/references/unit-tests-first-examples.md": "87858a26bcaa2e39a6bd60f4088a9bf40c8cfb77a7049b00cd7a799ea0e69a97",
+  "src/expiring-cache.ts": "bff5e4210710eda1588eabea515113b21a0f428fa47de025496db20641d01e62",
+  "tests/expiring-cache.test.mts": "3ecd5796208cad24bdf8acc1d714346a4483da0dc1410a32ced0bb7e99c8ec34"
+}
